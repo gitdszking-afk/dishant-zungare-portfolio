@@ -133,12 +133,27 @@
 }
 
 @layer base {
-  * {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
     border-color: var(--color-border);
   }
 
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    background-color: #1f4072;
+    font-family: "Kanit", sans-serif;
+    color: #fff3b4;
   }
+}
+
+.hero-heading {
+  background: linear-gradient(180deg, #1f4072 0%, #fff3b4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
