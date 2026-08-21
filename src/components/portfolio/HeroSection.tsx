@@ -1,4 +1,4 @@
-import { FadeIn } from "./Magnet-free";
+import { FadeIn } from "./FadeIn";
 import { Magnet } from "./Magnet";
 import { ContactButton } from "./Buttons";
 import portrait from "@/assets/hero-portrait.png";
