@@ -28,15 +28,32 @@ export function AnimatedText({ text, className }: { text: string; className?: st
     offset: ["start 0.8", "end 0.2"],
   });
 
-  const chars = text.split("");
+  const words = text.split(" ");
+  const totalChars = text.length;
+  let charIndex = 0;
 
   return (
-    <p ref={ref} className={className}>
-      {chars.map((char, i) => {
-        const start = i / chars.length;
-        const end = (i + 1) / chars.length;
-        if (char === " ") return <span key={i}> </span>;
-        return <Char key={i} char={char} range={[start, end]} progress={scrollYProgress} />;
+    <p ref={ref} className={className} style={{ fontSize: "clamp(1rem, 2vw, 1.35rem)" }}>
+      {words.map((word, wi) => {
+        const chars = word.split("");
+        const node = (
+          <span key={wi} className="inline-block whitespace-nowrap">
+            {chars.map((char, ci) => {
+              const i = charIndex + ci;
+              return (
+                <Char
+                  key={ci}
+                  char={char}
+                  range={[i / totalChars, (i + 1) / totalChars]}
+                  progress={scrollYProgress}
+                />
+              );
+            })}
+            {wi < words.length - 1 ? "\u00A0" : ""}
+          </span>
+        );
+        charIndex += chars.length + 1;
+        return node;
       })}
     </p>
   );
