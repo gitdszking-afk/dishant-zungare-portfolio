@@ -9,7 +9,7 @@ import s7 from "@/assets/shot-7.jpg";
 import s8 from "@/assets/shot-8.jpg";
 
 const POOL = [s1, s2, s3, s4, s5, s6, s7, s8];
-const IMAGES = Array.from({ length: 21 }, (_, i) => POOL[i % POOL.length]);
+const IMAGES: string[] = Array.from({ length: 21 }, (_, i) => POOL[i % POOL.length] as string);
 
 function Row({ images, offset, direction }: { images: string[]; offset: number; direction: 1 | -1 }) {
   const tripled = [...images, ...images, ...images];
