@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dishant Zungare — AI Builder</title>
+  
+  <!-- Google Fonts: Cormorant Garamond 700i & Playfair Display 700i for Naal Naal Ve editorial style + Kanit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Playfair+Display:ital,wght@1,600;1,700&family=Kanit:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+
+  <!-- Custom Font: Bloryn Regular -->
+  <style>
+    @font-face {
+      font-family: 'Bloryn';
+      src: url('fonts/Bloryn-R9M3l.otf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+  </style>
+
+  <!-- Lenis & GSAP CDN for smooth inertia scroll & scroll-scrubbing -->
+  <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: #1F4072;
+      color: #FFF3B4;
+      font-family: 'Kanit', sans-serif;
+      overflow-x: clip;
+      width: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Minimal Preloader */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #1F4072;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease, visibility 0.5s;
+    }
+    #preloader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .preload-brand {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .preload-title {
+      font-size: clamp(1.2rem, 2.2vw, 2rem);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: #FFF3B4;
+    }
+    .preload-subtitle {
+      font-size: 0.85rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      color: #FFF3B4;
+      opacity: 0.75;
+      margin-top: 6px;
+      text-transform: uppercase;
+    }
+    .progress-bar-bg {
+      width: min(380px, 85vw);
+      height: 4px;
+      background: rgba(255, 243, 180, 0.2);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #FFF3B4;
+      border-radius: 9999px;
+      transition: width 0.08s linear;
+      box-shadow: 0 0 12px #FFF3B4;
+    }
+    .progress-pct {
+      margin-top: 14px;
+      font-family: monospace;
+      font-size: 0.95rem;
+      color: #FFF3B4;
+      opacity: 0.85;
+      letter-spacing: 0.1em;
+    }
+
+    /* Fixed Glassmorphic Navigation Header - Clean Typography, No Star */
+    .hero-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 36px;
+      background: linear-gradient(180deg, rgba(31, 64, 114, 0.95) 0%, rgba(31, 64, 114, 0.4) 80%, rgba(31, 64, 114, 0) 100%);
+      pointer-events: auto;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .brand-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      font-size: clamp(1.1rem, 1.4vw, 1.4rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #FFF3B4;
+      text-transform: uppercase;
+    }
+    .brand-badge {
+      font-size: 0.72rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: #1F4072;
+      background: #FFF3B4;
+      padding: 3px 9px;
+      border-radius: 9999px;
+    }
+
+    /* Music Player Widget (Plays 1:07 - 1:40 of Naal Naal Ve) */
+    .audio-player-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(31, 64, 114, 0.85);
+      border: 1.5px solid #FFF3B4;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25), 0 0 15px rgba(255, 243, 180, 0.15) inset;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      user-select: none;
+    }
+    .audio-player-pill:hover {
+      background: rgba(255, 243, 180, 0.15);
+      transform: scale(1.03);
+    }
+    .audio-play-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFF3B4;
+    }
+    .equalizer-bars {
+      display: none;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 14px;
+    }
+    .audio-player-pill.playing .equalizer-bars {
+      display: flex;
+    }
+    .audio-player-pill.playing .play-triangle {
+      display: none;
+    }
+    .eq-bar {
+      width: 2.5px;
+      background: #FFF3B4;
+      border-radius: 9999px;
+      animation: eqBounce 1.1s infinite ease-in-out;
+    }
+    .eq-bar:nth-child(1) { height: 6px; animation-delay: 0.1s; }
+    .eq-bar:nth-child(2) { height: 14px; animation-delay: 0.3s; }
+    .eq-bar:nth-child(3) { height: 9px; animation-delay: 0.2s; }
+    .eq-bar:nth-child(4) { height: 12px; animation-delay: 0.4s; }
+
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1); }
+    }
+
+    .audio-track-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FFF3B4;
+      white-space: nowrap;
+    }
+
+    /* Navigation Links */
+    .nav-links {
+      display: flex;
+      gap: clamp(16px, 2.5vw, 36px);
+      list-style: none;
+      font-size: clamp(0.85rem, 1.1vw, 1.15rem);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .nav-links li a {
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .nav-links li a:hover {
+      opacity: 0.7;
+    }
+
+    /* 1. HERO SECTION (Scene 1: 15-second Video Pinned Container) */
+    .hero-container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #1F4072;
+    }
+    #heroCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    .video-timeline-hud {
+      position: absolute;
+      bottom: 28px;
+      left: 36px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(31, 64, 114, 0.8);
+      border: 1px solid rgba(255, 243, 180, 0.3);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #FFF3B4;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .timeline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FFF3B4;
+      box-shadow: 0 0 8px #FFF3B4;
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.5; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .scroll-indicator {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .scroll-indicator.faded {
+      opacity: 0;
+    }
+    .scroll-text {
+      font-size: clamp(0.75rem, 1vw, 0.9rem);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.25em;
+      color: #FFF3B4;
+      text-shadow: 0 0 15px rgba(255, 243, 180, 0.8);
+    }
+    .scroll-mouse {
+      width: 20px;
+      height: 32px;
+      border: 2px solid #FFF3B4;
+      border-radius: 9999px;
+      position: relative;
+    }
+    .scroll-wheel {
+      width: 3.5px;
+      height: 6px;
+      background-color: #FFF3B4;
+      border-radius: 9999px;
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      animation: wheelMove 1.6s infinite ease-in-out;
+    }
+    @keyframes wheelMove {
+      0% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, 12px); }
+    }
+
+    /* 2. SCENE 2: FIELD DOOR PORTAL & ABOUT ME OVERLAY */
+    .scene2-container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #1F4072;
+    }
+    #scene2Canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    .scene2-about-overlay {
+      position: absolute;
+      left: 7vw;
+      top: 24vh;
+      max-width: 540px;
+      z-index: 30;
+      pointer-events: none;
+      padding: 28px 32px;
+      border-radius: 28px;
+      background: radial-gradient(circle at left center, rgba(12, 18, 14, 0.62) 0%, rgba(12, 18, 14, 0.32) 55%, transparent 75%);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      will-change: transform, opacity, filter;
+    }
+    .about-heading-mask {
+      overflow: hidden;
+    }
+    .scene2-heading {
+      font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      font-size: clamp(3.2rem, 5.5vw, 5.2rem);
+      font-weight: 700;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      color: #FFFDF9;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.7);
+      margin-bottom: 18px;
+      will-change: transform, opacity;
+    }
+    .scene2-body-text {
+      font-family: 'Bloryn', sans-serif, -apple-system;
+      font-size: clamp(1.15rem, 1.45vw, 1.4rem);
+      line-height: 1.7;
+      color: #F8F6F0;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+      will-change: transform, opacity, filter;
+    }
+    .gold-highlight {
+      color: #F3E5AB;
+      font-weight: 600;
+      text-shadow: 0 0 16px rgba(243, 229, 171, 0.45), 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Common Buttons */
+    .btn-contact {
+      display: inline-block;
+      border-radius: 9999px;
+      padding: 12px 32px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: #FFFFFF;
+      background: linear-gradient(123deg, #1F4072 7%, #35619A 37%, #7A8FAE 72%, #FFF3B4 100%);
+      box-shadow: 0px 4px 4px rgba(31, 64, 114, 0.25), 4px 4px 12px #1F4072 inset;
+      outline: 2px solid #FFF3B4;
+      outline-offset: -3px;
+      transition: transform 0.3s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-contact:hover {
+      transform: scale(1.05);
+      filter: brightness(1.08);
+    }
+
+    .btn-live {
+      display: inline-block;
+      border-radius: 9999px;
+      border: 2px solid #FFF3B4;
+      padding: 10px 28px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #FFF3B4;
+      background: transparent;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-live:hover {
+      background: rgba(255, 243, 180, 0.15);
+    }
+
+    .hero-heading {
+      background: linear-gradient(180deg, #1F4072 0%, #FFF3B4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* 3. MARQUEE SECTION */
+    .marquee-section {
+      overflow: hidden;
+      padding-top: 100px;
+      padding-bottom: 50px;
+      background-color: #1F4072;
+      position: relative;
+      z-index: 20;
+    }
+    .marquee-track {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      will-change: transform;
+    }
+    .marquee-item {
+      width: 420px;
+      height: 270px;
+      flex: 0 0 auto;
+      border-radius: 18px;
+      object-fit: cover;
+    }
+
+    /* 4. SERVICES SECTION */
+    .services-section {
+      background-color: #FFF3B4;
+      color: #1F4072;
+      border-top-left-radius: 60px;
+      border-top-right-radius: 60px;
+      padding: 100px 36px;
+      position: relative;
+      z-index: 20;
+    }
+    .services-heading {
+      text-align: center;
+      font-size: clamp(3rem, 11vw, 150px);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 60px;
+      color: #1F4072;
+    }
+    .services-list {
+      max-width: 980px;
+      margin: 0 auto;
+      list-style: none;
+    }
+    .service-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 30px;
+      padding: 36px 0;
+      border-bottom: 1px solid rgba(31, 64, 114, 0.2);
+    }
+    .service-row:first-child {
+      border-top: 1px solid rgba(31, 64, 114, 0.2);
+    }
+    .service-num {
+      font-size: clamp(3rem, 8vw, 120px);
+      font-weight: 900;
+      line-height: 0.85;
+      color: #1F4072;
+      min-width: 120px;
+    }
+    .service-info {
+      padding-top: 6px;
+    }
+    .service-title {
+      font-size: clamp(1.2rem, 2.2vw, 2.1rem);
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #1F4072;
+      margin-bottom: 8px;
+    }
+    .service-desc {
+      font-size: clamp(0.95rem, 1.5vw, 1.25rem);
+      font-weight: 300;
+      line-height: 1.55;
+      color: #1F4072;
+      opacity: 0.75;
+      max-width: 650px;
+    }
+
+    /* 5. PROJECTS SECTION */
+    .projects-section {
+      background-color: #1F4072;
+      border-top-left-radius: 60px;
+      border-top-right-radius: 60px;
+      margin-top: -45px;
+      position: relative;
+      z-index: 25;
+      padding: 90px 36px 120px;
+    }
+    .projects-heading {
+      text-align: center;
+      font-size: clamp(3rem, 11vw, 150px);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 60px;
+    }
+    .projects-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+    .project-card {
+      background: #1F4072;
+      border: 2px solid #FFF3B4;
+      border-radius: 50px;
+      padding: 32px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      position: sticky;
+      top: 100px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .card-num {
+      font-size: clamp(2.5rem, 6vw, 90px);
+      font-weight: 900;
+      line-height: 1;
+    }
+    .card-cat {
+      font-size: 0.8rem;
+      font-weight: 300;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      opacity: 0.6;
+    }
+    .card-title {
+      font-size: clamp(1.2rem, 2vw, 1.8rem);
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+    .card-grid {
+      display: flex;
+      gap: 16px;
+    }
+    .col-left {
+      width: 40%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .col-right {
+      width: 60%;
+    }
+    .card-img-sm {
+      width: 100%;
+      height: clamp(140px, 16vw, 220px);
+      border-radius: 36px;
+      object-fit: cover;
+    }
+    .card-img-md {
+      width: 100%;
+      height: clamp(160px, 22vw, 320px);
+      border-radius: 36px;
+      object-fit: cover;
+    }
+    .card-img-lg {
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+      border-radius: 36px;
+      object-fit: cover;
+    }
+
+    @media (max-width: 768px) {
+      .hero-header { padding: 14px 18px; flex-wrap: wrap; gap: 12px; }
+      .brand-container { width: 100%; justify-content: space-between; }
+      .nav-links { gap: 14px; font-size: 0.85rem; }
+      .scene2-about-overlay { left: 4vw; top: 16vh; padding: 20px 22px; max-width: 92vw; }
+      .card-grid { flex-direction: column; }
+      .col-left, .col-right { width: 100%; }
+      .services-section, .projects-section { padding-left: 20px; padding-right: 20px; border-radius: 36px 36px 0 0; }
+      .service-row { flex-direction: column; gap: 12px; }
+      .service-num { min-width: auto; }
+      .project-card { border-radius: 30px; padding: 20px; }
+      .card-img-sm, .card-img-md, .card-img-lg { border-radius: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Audio Element: Plays exact 1:07 to 1:40 segment of Naal Naal Ve -->
+  <audio id="heroAudio" preload="auto" loop>
+    <source src="audio/naal_naal_ve_cut.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- Minimal Preloader -->
+  <div id="preloader">
+    <div class="preload-brand">
+      <div class="preload-title">Dishant's Universe</div>
+      <div class="preload-subtitle">Loading Scene 1 (360 Frames) & Scene 2 (240 Frames)</div>
+    </div>
+    <div class="progress-bar-bg">
+      <div id="progressFill" class="progress-bar-fill"></div>
+    </div>
+    <div id="progressText" class="progress-pct">0%</div>
+  </div>
+
+  <!-- Persistent Header Navigation - Clean typography, no star symbol -->
+  <header class="hero-header">
+    <div class="brand-container">
+      <a href="#" class="brand-logo-wrap">
+        <span class="brand-logo">Dishant Zungare</span>
+        <span class="brand-badge">AI Builder</span>
+      </a>
+
+      <!-- Music Player Widget: Exact 1:07 - 1:40 of Naal Naal Ve -->
+      <div class="audio-player-pill" id="audioPlayerBtn" title="Play / Pause Song (1:07 to 1:40)">
+        <div class="audio-play-icon">
+          <!-- Play Triangle SVG -->
+          <svg class="play-triangle" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <!-- Animated Equalizer Bars -->
+          <div class="equalizer-bars">
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+          </div>
+        </div>
+        <span class="audio-track-name" id="audioTrackLabel">Play Song (1:07 - 1:40)</span>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#services">Price</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="mailto:hello@dishantzungare.com">Contact</a></li>
+    </ul>
+  </header>
+
+  <!-- 1. SCENE 1: HERO DOORWAY SCRUBBER (Pinned Canvas Container, 6000px scroll) -->
+  <div class="hero-container" id="heroContainer">
+    <canvas id="heroCanvas"></canvas>
+
+    <!-- Visual Timeline HUD -->
+    <div class="video-timeline-hud" id="timelineHud">
+      <div class="timeline-dot"></div>
+      <span id="hudTimeText">0.0s / 15.0s</span>
+    </div>
+
+    <!-- Glowing Scroll Indicator -->
+    <div class="scroll-indicator" id="scrollIndicator">
+      <span class="scroll-text">Scroll to Enter</span>
+      <div class="scroll-mouse">
+        <div class="scroll-wheel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SCENE 2: FIELD DOOR PORTAL & ABOUT ME SECTION (Pinned Canvas Container, 4500px scroll) -->
+  <div class="scene2-container" id="scene2Container">
+    <canvas id="scene2Canvas"></canvas>
+
+    <!-- About Me Overlay (Positioned left side, leaving teal door unobstructed) -->
+    <div class="scene2-about-overlay" id="scene2Overlay">
+      <div class="about-heading-mask">
+        <h2 class="scene2-heading" id="aboutHeading">About Me</h2>
+      </div>
+      <div id="aboutBody">
+        <p class="scene2-body-text">
+          I am <span class="gold-highlight">19</span> and building an <span class="gold-highlight">AI agency from zero</span> on my own with no team and no funding. I focus on AI automations, agentic workflows, and backend systems that actually <span class="gold-highlight">run in production</span> instead of just demos. I share the whole process in public including every build, every break, and every fix because showing the real struggles is the only version of this that means anything. <span class="gold-highlight">No fake hype</span>. Let's build something real together.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MARQUEE SECTION -->
+  <section class="marquee-section" aria-hidden="true">
+    <div class="marquee-track" id="marqueeRow1"></div>
+    <div class="marquee-track" id="marqueeRow2"></div>
+  </section>
+
+  <!-- 4. SERVICES SECTION -->
+  <section id="services" class="services-section">
+    <h2 class="services-heading">What I Build</h2>
+
+    <ul class="services-list">
+      <li class="service-row">
+        <span class="service-num">01</span>
+        <div class="service-info">
+          <h3 class="service-title">AI Automation Systems</h3>
+          <p class="service-desc">End-to-end automation builds — workflows, API integrations, and backend systems that actually run in production, not just demos.</p>
+        </div>
+      </li>
+      <li class="service-row">
+        <span class="service-num">02</span>
+        <div class="service-info">
+          <h3 class="service-title">Agentic Workflows</h3>
+          <p class="service-desc">Multi-step AI agents that research, write, and act — connected to real tools like Claude, NotebookLM, and Apify.</p>
+        </div>
+      </li>
+      <li class="service-row">
+        <span class="service-num">03</span>
+        <div class="service-info">
+          <h3 class="service-title">Cold Email Systems</h3>
+          <p class="service-desc">Complete outbound systems for freelancers and founders — sequences, personalization, and objection handling built to convert.</p>
+        </div>
+      </li>
+      <li class="service-row">
+        <span class="service-num">04</span>
+        <div class="service-info">
+          <h3 class="service-title">Content Systems</h3>
+          <p class="service-desc">Scriptwriting and video pipelines for AI/tech content — hooks, structure, and a repeatable system, not one-off luck.</p>
+        </div>
+      </li>
+      <li class="service-row">
+        <span class="service-num">05</span>
+        <div class="service-info">
+          <h3 class="service-title">Consulting</h3>
+          <p class="service-desc">Straight talk on what to automate, what to skip, and how to actually ship — for founders and creators, not just theory.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 5. PROJECTS SECTION -->
+  <section id="projects" class="projects-section">
+    <h2 class="hero-heading projects-heading">Builds</h2>
+
+    <div class="projects-container">
+      <!-- Project 01 -->
+      <article class="project-card" style="top: 100px;">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="card-num">01</span>
+            <div>
+              <div class="card-cat">Product</div>
+              <h3 class="card-title">StackForge Elite</h3>
+            </div>
+          </div>
+          <a href="#projects" class="btn-live">Live Project</a>
+        </div>
+        <div class="card-grid">
+          <div class="col-left">
+            <img src="src/assets/shot-1.jpg" alt="StackForge Elite interface" class="card-img-sm" />
+            <img src="src/assets/shot-2.jpg" alt="StackForge Elite detail" class="card-img-md" />
+          </div>
+          <div class="col-right">
+            <img src="src/assets/shot-6.jpg" alt="StackForge Elite overview" class="card-img-lg" />
+          </div>
+        </div>
+      </article>
+
+      <!-- Project 02 -->
+      <article class="project-card" style="top: 130px;">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="card-num">02</span>
+            <div>
+              <div class="card-cat">Personal</div>
+              <h3 class="card-title">NotebookLM + Claude Research Pipeline</h3>
+            </div>
+          </div>
+          <a href="#projects" class="btn-live">Live Project</a>
+        </div>
+        <div class="card-grid">
+          <div class="col-left">
+            <img src="src/assets/shot-3.jpg" alt="Research Pipeline interface" class="card-img-sm" />
+            <img src="src/assets/shot-4.jpg" alt="Research Pipeline detail" class="card-img-md" />
+          </div>
+          <div class="col-right">
+            <img src="src/assets/shot-5.jpg" alt="Research Pipeline overview" class="card-img-lg" />
+          </div>
+        </div>
+      </article>
+
+      <!-- Project 03 -->
+      <article class="project-card" style="top: 160px;">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="card-num">03</span>
+            <div>
+              <div class="card-cat">Personal</div>
+              <h3 class="card-title">ScrapeGraphAI Content Engine</h3>
+            </div>
+          </div>
+          <a href="#projects" class="btn-live">Live Project</a>
+        </div>
+        <div class="card-grid">
+          <div class="col-left">
+            <img src="src/assets/shot-7.jpg" alt="ScrapeGraphAI interface" class="card-img-sm" />
+            <img src="src/assets/shot-4.jpg" alt="ScrapeGraphAI detail" class="card-img-md" />
+          </div>
+          <div class="col-right">
+            <img src="src/assets/shot-8.jpg" alt="ScrapeGraphAI overview" class="card-img-lg" />
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    const TOTAL_SCENE1_FRAMES = 360;
+    const TOTAL_SCENE2_FRAMES = 240;
+    const TOTAL_ALL_FRAMES = TOTAL_SCENE1_FRAMES + TOTAL_SCENE2_FRAMES;
+
+    // Elements - Scene 1
+    const heroCanvas = document.getElementById('heroCanvas');
+    const heroCtx = heroCanvas.getContext('2d', { alpha: false });
+    const heroContainer = document.getElementById('heroContainer');
+    const scrollIndicator = document.getElementById('scrollIndicator');
+    const hudTimeText = document.getElementById('hudTimeText');
+
+    // Elements - Scene 2
+    const scene2Canvas = document.getElementById('scene2Canvas');
+    const scene2Ctx = scene2Canvas.getContext('2d', { alpha: false });
+    const scene2Container = document.getElementById('scene2Container');
+    const scene2Overlay = document.getElementById('scene2Overlay');
+    const aboutHeading = document.getElementById('aboutHeading');
+    const aboutBody = document.getElementById('aboutBody');
+
+    // Preloader & Audio
+    const preloader = document.getElementById('preloader');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const audio = document.getElementById('heroAudio');
+    const audioBtn = document.getElementById('audioPlayerBtn');
+    const audioLabel = document.getElementById('audioTrackLabel');
+
+    // Frames storage
+    let scene1Images = new Array(TOTAL_SCENE1_FRAMES);
+    let scene2Images = new Array(TOTAL_SCENE2_FRAMES);
+    let totalLoadedCount = 0;
+
+    // Interpolation state
+    let targetScene1Frame = 1;
+    let currentScene1Frame = 1;
+    let lastRenderedScene1 = -1;
+
+    let targetScene2Frame = 1;
+    let currentScene2Frame = 1;
+    let lastRenderedScene2 = -1;
+
+    let isUserPlayingAudio = false;
+
+    // 1. High-DPI Canvas Sizing & Drawing Function
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      // Hero Canvas
+      heroCanvas.width = Math.round(w * dpr);
+      heroCanvas.height = Math.round(h * dpr);
+      heroCanvas.style.width = w + 'px';
+      heroCanvas.style.height = h + 'px';
+      heroCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene1(Math.round(currentScene1Frame));
+
+      // Scene 2 Canvas
+      scene2Canvas.width = Math.round(w * dpr);
+      scene2Canvas.height = Math.round(h * dpr);
+      scene2Canvas.style.width = w + 'px';
+      scene2Canvas.style.height = h + 'px';
+      scene2Ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene2(Math.round(currentScene2Frame));
+    }
+
+    function drawCover(ctx, img, canvasW, canvasH) {
+      if (!img || !img.complete) return;
+      const imgW = img.naturalWidth || img.width || 1920;
+      const imgH = img.naturalHeight || img.height || 1080;
+      const imgRatio = imgW / imgH;
+      const canvasRatio = canvasW / canvasH;
+
+      let renderW, renderH, offX, offY;
+      if (canvasRatio > imgRatio) {
+        renderW = canvasW;
+        renderH = canvasW / imgRatio;
+        offX = 0;
+        offY = (canvasH - renderH) / 2;
+      } else {
+        renderH = canvasH;
+        renderW = canvasH * imgRatio;
+        offX = (canvasW - renderW) / 2;
+        offY = 0;
+      }
+      ctx.drawImage(img, offX, offY, renderW, renderH);
+    }
+
+    function drawScene1(frameNum) {
+      const idx = Math.min(TOTAL_SCENE1_FRAMES, Math.max(1, frameNum)) - 1;
+      drawCover(heroCtx, scene1Images[idx], window.innerWidth, window.innerHeight);
+      const currentSec = ((idx / (TOTAL_SCENE1_FRAMES - 1)) * 15.0).toFixed(1);
+      hudTimeText.textContent = `${currentSec}s / 15.0s (Frame ${idx + 1})`;
+    }
+
+    function drawScene2(frameNum) {
+      const idx = Math.min(TOTAL_SCENE2_FRAMES, Math.max(1, frameNum)) - 1;
+      drawCover(scene2Ctx, scene2Images[idx], window.innerWidth, window.innerHeight);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+
+    // 2. High-Speed Preloading of Scene 1 (360) and Scene 2 (240) Frames
+    function preloadFrames() {
+      // Preload Scene 1
+      for (let i = 1; i <= TOTAL_SCENE1_FRAMES; i++) {
+        const num = String(i).padStart(4, '0');
+        const img = new Image();
+        img.src = `frames/frame_${num}.webp`;
+        img.onload = img.onerror = () => {
+          totalLoadedCount++;
+          updateProgress();
+          if (totalLoadedCount === 1) resizeCanvases();
+        };
+        scene1Images[i - 1] = img;
+      }
+
+      // Preload Scene 2
+      for (let i = 1; i <= TOTAL_SCENE2_FRAMES; i++) {
+        const num = String(i).padStart(4, '0');
+        const img = new Image();
+        img.src = `frames-scene2/frame_${num}.webp`;
+        img.onload = img.onerror = () => {
+          totalLoadedCount++;
+          updateProgress();
+        };
+        scene2Images[i - 1] = img;
+      }
+    }
+
+    function updateProgress() {
+      const pct = Math.round((totalLoadedCount / TOTAL_ALL_FRAMES) * 100);
+      progressFill.style.width = pct + '%';
+      progressText.textContent = pct + '%';
+
+      if (totalLoadedCount >= TOTAL_ALL_FRAMES) {
+        setTimeout(() => {
+          preloader.classList.add('hidden');
+          resizeCanvases();
+          startRenderLoops();
+          setupScrollTriggers();
+        }, 200);
+      }
+    }
+
+    preloadFrames();
+
+    // 3. Render Loop with LERP
+    function startRenderLoops() {
+      function tick() {
+        // Scene 1 LERP
+        const diff1 = targetScene1Frame - currentScene1Frame;
+        if (Math.abs(diff1) > 0.01) {
+          currentScene1Frame += diff1 * 0.18;
+          const r1 = Math.min(TOTAL_SCENE1_FRAMES, Math.max(1, Math.round(currentScene1Frame)));
+          if (r1 !== lastRenderedScene1) {
+            drawScene1(r1);
+            lastRenderedScene1 = r1;
+          }
+        }
+
+        // Scene 2 LERP
+        const diff2 = targetScene2Frame - currentScene2Frame;
+        if (Math.abs(diff2) > 0.01) {
+          currentScene2Frame += diff2 * 0.18;
+          const r2 = Math.min(TOTAL_SCENE2_FRAMES, Math.max(1, Math.round(currentScene2Frame)));
+          if (r2 !== lastRenderedScene2) {
+            drawScene2(r2);
+            lastRenderedScene2 = r2;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // 4. GSAP ScrollTrigger Setups with True Pinning
+    function setupScrollTriggers() {
+      let lenis;
+      if (typeof Lenis !== 'undefined') {
+        lenis = new Lenis({
+          duration: 1.4,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 0.9,
+          touchMultiplier: 1.5,
+        });
+
+        function raf(time) {
+          lenis.raf(time);
+          requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+      }
+
+      if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+
+        if (lenis) {
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add((time) => lenis.raf(time * 1000));
+          gsap.ticker.lagSmoothing(0);
+        }
+
+        // --- SCENE 1 HERO PIN TRIGGER (6000px) ---
+        ScrollTrigger.create({
+          trigger: heroContainer,
+          start: 'top top',
+          end: '+=6000',
+          pin: true,
+          anticipatePin: 1,
+          scrub: 1,
+          onUpdate: (self) => {
+            const p = self.progress;
+
+            if (p > 0.02) {
+              scrollIndicator.classList.add('faded');
+            } else {
+              scrollIndicator.classList.remove('faded');
+            }
+
+            if (p <= 0.94) {
+              targetScene1Frame = 1 + (p / 0.94) * (TOTAL_SCENE1_FRAMES - 1);
+            } else {
+              targetScene1Frame = TOTAL_SCENE1_FRAMES;
+            }
+
+            handleAudio(p);
+          }
+        });
+
+        // --- SCENE 2 FIELD DOOR PORTAL PIN TRIGGER (4500px / 450vh) ---
+        ScrollTrigger.create({
+          trigger: scene2Container,
+          start: 'top top',
+          end: '+=4500',
+          pin: true,
+          anticipatePin: 1,
+          scrub: 0.4,
+          onUpdate: (self) => {
+            const p = self.progress;
+
+            // Map progress to Scene 2 frames (1 to 240)
+            targetScene2Frame = 1 + p * (TOTAL_SCENE2_FRAMES - 1);
+
+            // Scroll Choreography for About Me Overlay:
+            // 0% - 18%: Heading reveals up from mask, body text blurs in
+            // 18% - 38%: Hold crisp and readable as camera creeps through grass
+            // 38% - 55%: As camera rushes close and teal door swings open, float left, zoom, blur, vanish
+            // 55% - 100%: 100% Starburst golden-white flare
+            if (p < 0.18) {
+              const factor = p / 0.18;
+              aboutHeading.style.opacity = factor;
+              aboutHeading.style.transform = `translateY(${(1 - factor) * 40}px)`;
+
+              aboutBody.style.opacity = factor;
+              aboutBody.style.transform = `translateY(${(1 - factor) * 20}px)`;
+              aboutBody.style.filter = `blur(${(1 - factor) * 8}px)`;
+
+              scene2Overlay.style.opacity = "1";
+              scene2Overlay.style.transform = "none";
+              scene2Overlay.style.filter = "none";
+            } else if (p >= 0.18 && p < 0.38) {
+              aboutHeading.style.opacity = "1";
+              aboutHeading.style.transform = "translateY(0)";
+
+              aboutBody.style.opacity = "1";
+              aboutBody.style.transform = "translateY(0)";
+              aboutBody.style.filter = "none";
+
+              scene2Overlay.style.opacity = "1";
+              scene2Overlay.style.transform = "none";
+              scene2Overlay.style.filter = "none";
+            } else if (p >= 0.38 && p <= 0.55) {
+              const exit = (p - 0.38) / (0.55 - 0.38);
+              scene2Overlay.style.opacity = 1 - exit;
+              scene2Overlay.style.transform = `translateX(-${exit * 70}px) scale(${1 + exit * 0.08})`;
+              scene2Overlay.style.filter = `blur(${exit * 12}px)`;
+            } else {
+              scene2Overlay.style.opacity = "0";
+              scene2Overlay.style.filter = "blur(14px)";
+            }
+          }
+        });
+      }
+    }
+
+    // 5. Audio Handling (1:07 - 1:40 segment of Naal Naal Ve)
+    let audioUnlocked = false;
+
+    function handleAudio(p) {
+      if (isUserPlayingAudio) return;
+
+      if (p >= 0.12 && p <= 0.95) {
+        const factor = Math.min(1, (p - 0.12) / 0.35);
+        audio.volume = Math.max(0.1, factor * 0.9);
+
+        if (audio.paused && audioUnlocked) {
+          audio.play().catch(() => {});
+          audioBtn.classList.add('playing');
+          audioLabel.textContent = 'Naal Naal Ve (1:07 - 1:40)';
+        }
+      } else if (p < 0.08) {
+        if (!audio.paused && !isUserPlayingAudio) {
+          audio.pause();
+          audioBtn.classList.remove('playing');
+          audioLabel.textContent = 'Play Song (1:07 - 1:40)';
+        }
+      }
+    }
+
+    window.addEventListener('click', () => { audioUnlocked = true; }, { once: true });
+    window.addEventListener('scroll', () => { audioUnlocked = true; }, { once: true });
+
+    // Audio Play/Pause Button
+    audioBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audioUnlocked = true;
+
+      if (audio.paused) {
+        audio.volume = 0.9;
+        audio.play().then(() => {
+          isUserPlayingAudio = true;
+          audioBtn.classList.add('playing');
+          audioLabel.textContent = 'Naal Naal Ve (1:07 - 1:40)';
+        }).catch(() => {});
+      } else {
+        audio.pause();
+        isUserPlayingAudio = false;
+        audioBtn.classList.remove('playing');
+        audioLabel.textContent = 'Play Song (1:07 - 1:40)';
+      }
+    });
+
+    // 6. Marquee Section Setup
+    const shots = [
+      'src/assets/shot-1.jpg', 'src/assets/shot-2.jpg', 'src/assets/shot-3.jpg',
+      'src/assets/shot-4.jpg', 'src/assets/shot-5.jpg', 'src/assets/shot-6.jpg',
+      'src/assets/shot-7.jpg', 'src/assets/shot-8.jpg'
+    ];
+    const row1 = document.getElementById('marqueeRow1');
+    const row2 = document.getElementById('marqueeRow2');
+
+    const pool1 = [];
+    const pool2 = [];
+    for (let i = 0; i < 24; i++) {
+      pool1.push(shots[i % shots.length]);
+      pool2.push(shots[(i + 3) % shots.length]);
+    }
+
+    pool1.forEach(src => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.className = 'marquee-item';
+      img.loading = 'lazy';
+      row1.appendChild(img);
+    });
+
+    pool2.forEach(src => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.className = 'marquee-item';
+      img.loading = 'lazy';
+      row2.appendChild(img);
+    });
+
+    window.addEventListener('scroll', () => {
+      const sy = window.scrollY;
+      row1.style.transform = `translateX(${sy * 0.35 - 300}px)`;
+      row2.style.transform = `translateX(${-sy * 0.35}px)`;
+    }, { passive: true });
+  </script>
+</body>
+</html>

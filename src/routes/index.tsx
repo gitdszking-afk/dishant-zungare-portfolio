@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HeroSection } from "@/components/portfolio/HeroSection";
-import { MarqueeSection } from "@/components/portfolio/MarqueeSection";
-import { AboutSection } from "@/components/portfolio/AboutSection";
-import { ServicesSection } from "@/components/portfolio/ServicesSection";
-import { ProjectsSection } from "@/components/portfolio/ProjectsSection";
+import { Scene2Portal } from "@/components/portfolio/Scene2Portal";
+import { Block4HallwayPortal } from "@/components/portfolio/Block4HallwayPortal";
+import { VineBoatsDivider } from "@/components/portfolio/VineBoatsDivider";
+import { FlowerMusicControl } from "@/components/portfolio/FlowerMusicControl";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,12 +29,19 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <main style={{ overflowX: "clip", backgroundColor: "#1F4072" }}>
-      <HeroSection />
-      <MarqueeSection />
-      <AboutSection />
-      <ServicesSection />
-      <ProjectsSection />
+    <main style={{ overflowX: "clip", backgroundColor: "#0A0C10" }}>
+      <div>
+        <HeroSection />
+      </div>
+      <VineBoatsDivider tone="sky" />
+      <div>
+        <Scene2Portal />
+      </div>
+      <VineBoatsDivider tone="dark" flipX />
+      <div>
+        <Block4HallwayPortal />
+      </div>
+      <FlowerMusicControl />
     </main>
   );
 }
