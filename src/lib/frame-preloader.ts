@@ -80,8 +80,9 @@ export function drawCoverFrame(
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return false;
 
-  const w = canvas.clientWidth || window.innerWidth;
-  const h = canvas.clientHeight || window.innerHeight;
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width || canvas.clientWidth || window.innerWidth;
+  const h = rect.height || canvas.clientHeight || window.innerHeight;
   if (w <= 0 || h <= 0) return false;
 
   const imgW = img.naturalWidth;
@@ -109,6 +110,8 @@ export function drawCoverFrame(
   }
 
   try {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(img, offX, offY, renderW, renderH);
     return true;
@@ -120,24 +123,29 @@ export function drawCoverFrame(
 export function syncCanvasDpr(canvas: HTMLCanvasElement | null): void {
   if (!canvas) return;
   const parent = canvas.parentElement;
-  const w = Math.round(parent?.clientWidth || window.innerWidth);
-  const h = Math.round(parent?.clientHeight || window.innerHeight);
+  const rect = parent?.getBoundingClientRect() ?? canvas.getBoundingClientRect();
+  const w = rect.width || window.innerWidth;
+  const h = rect.height || window.innerHeight;
   if (w <= 0 || h <= 0) return;
 
-  const maxDpr = w < 768 ? 1.5 : 2;
-  const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-  const targetW = Math.round(w * dpr);
-  const targetH = Math.round(h * dpr);
+  // Preserve full native retina clarity (up to 3x on mobile/tablets/HiDPI laptops & 4K projectors)
+  // while capping backing texture dimensions at 4K UHD (3840px) to stay GPU-memory safe
+  const rawDpr = Math.min(window.devicePixelRatio || 1, 3);
+  const maxDimensionScale = Math.min(3840 / w, 2400 / h);
+  const effectiveDpr = Math.max(1, Math.min(rawDpr, maxDimensionScale));
+
+  const targetW = Math.max(1, Math.round(w * effectiveDpr));
+  const targetH = Math.max(1, Math.round(h * effectiveDpr));
 
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW;
     canvas.height = targetH;
   }
-  canvas.style.width = `${w}px`;
-  canvas.style.height = `${h}px`;
   const ctx = canvas.getContext("2d", { alpha: false });
   if (ctx) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(targetW / w, 0, 0, targetH / h, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
   }
 }
 

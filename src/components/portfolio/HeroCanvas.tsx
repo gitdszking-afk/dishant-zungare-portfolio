@@ -28,12 +28,12 @@ export function HeroCanvas() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [needsAudioTap, setNeedsAudioTap] = useState(false);
 
   const frameImagesRef = useRef<HTMLImageElement[]>([]);
   const targetFrameRef = useRef(1);
   const currentDrawnFrameRef = useRef(1);
   const lastRenderedFrameRef = useRef(-1);
+  const isLoadedRef = useRef(false);
   const userPausedRef = useRef(false);
   const inFinaleRef = useRef(false);
   const audioInitializedRef = useRef(false);
@@ -46,6 +46,7 @@ export function HeroCanvas() {
 
   // Lock scroll & pin viewport to top while initial preloader is active
   useEffect(() => {
+    isLoadedRef.current = isLoaded;
     window.dispatchEvent(new CustomEvent("portfolio:loaded", { detail: { isLoaded } }));
     if (!isLoaded) {
       window.scrollTo(0, 0);
@@ -345,21 +346,11 @@ export function HeroCanvas() {
           playAttemptInFlightRef.current = false;
           ensureSeekedToStart(audio);
           setIsPlaying(true);
-          setNeedsAudioTap(false);
-          window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: false } }));
           fadeVolume(targetVol, 650, false);
         })
-        .catch((err: unknown) => {
+        .catch(() => {
           playAttemptInFlightRef.current = false;
           setIsPlaying(false);
-          const errName =
-            err && typeof err === "object" && "name" in err
-              ? String((err as { name?: unknown }).name ?? "")
-              : "";
-          if (errName === "NotAllowedError" && !userPausedRef.current) {
-            setNeedsAudioTap(true);
-            window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: true } }));
-          }
         });
     };
 
@@ -371,7 +362,8 @@ export function HeroCanvas() {
     };
 
     const onScrollOrWheel = (e: Event) => {
-      if (userPausedRef.current) return;
+      if (!isLoadedRef.current || userPausedRef.current) return;
+      if (e.type === "scroll" && window.scrollY <= 2) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest?.("[data-music-control='true']")) return;
       startSongFromStartPoint(inFinaleRef.current ? 0.45 : 0.85, true);
@@ -422,16 +414,12 @@ export function HeroCanvas() {
           .then(() => {
             ensureSeekedToStart(audio);
             setIsPlaying(true);
-            setNeedsAudioTap(false);
-            window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: false } }));
           })
           .catch(() => {});
       } else {
         userPausedRef.current = true;
         audio.pause();
         setIsPlaying(false);
-        setNeedsAudioTap(false);
-        window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: false } }));
       }
     };
 
@@ -616,11 +604,7 @@ export function HeroCanvas() {
             type="button"
             data-music-control="true"
             onClick={togglePlay}
-            className={`hidden cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs uppercase tracking-wider text-[#FFF3B4] shadow-sm transition-all md:flex 2xl:px-5 2xl:py-2 2xl:text-sm ${
-              needsAudioTap && !isPlaying
-                ? "animate-pulse border-[#FFF3B4] bg-[#FFF3B4]/22"
-                : "border-[#FFF3B4] bg-[#1F4072]/80 hover:bg-[#FFF3B4]/20"
-            }`}
+            className="hidden cursor-pointer items-center gap-2 rounded-full border border-[#FFF3B4] bg-[#1F4072]/80 px-3.5 py-1.5 text-xs uppercase tracking-wider text-[#FFF3B4] shadow-sm transition-all hover:bg-[#FFF3B4]/20 md:flex 2xl:px-5 2xl:py-2 2xl:text-sm"
           >
             {isPlaying ? (
               <div className="flex h-3 items-end gap-0.5">
@@ -633,13 +617,7 @@ export function HeroCanvas() {
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
             )}
-            <span>
-              {isPlaying
-                ? "Naal Naal Ve · Playing"
-                : needsAudioTap
-                  ? "Click Anywhere · Play Song"
-                  : "Play Song · Naal Naal Ve"}
-            </span>
+            <span>{isPlaying ? "Naal Naal Ve · Playing" : "Play Song · Naal Naal Ve"}</span>
           </button>
         </div>
 
