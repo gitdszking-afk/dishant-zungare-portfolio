@@ -1,17 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import {
+  drawCoverFrame,
+  getOptimalFrameStride,
+  getStageScrollTriggerStart,
+  isPortraitDesktopMode,
+  preloadFramesPool,
+  syncCanvasDpr,
+} from "@/lib/frame-preloader";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const TOTAL_FRAMES = 360;
-const SONG_START_SEC = 67.0; // Start at 1:07 of full Naal Naal Ve track and play continuously until Block 5 finale
+const SONG_START_SEC = 67.0; // Start at 1:07 of full Naal Naal Ve track and play continuously
 
 export function HeroCanvas() {
+  const pinHostRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const [progress, setProgress] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -25,9 +36,14 @@ export function HeroCanvas() {
   const userPausedRef = useRef(false);
   const inFinaleRef = useRef(false);
   const audioInitializedRef = useRef(false);
+  const playAttemptInFlightRef = useRef(false);
   const fadeIntervalRef = useRef<number | null>(null);
 
-  // Lock scroll & pin viewport to top while initial preloader is active so nothing below peeks through
+  const renderFrame = useCallback((frameNum: number) => {
+    drawCoverFrame(canvasRef.current, frameImagesRef.current, frameNum, 0.58);
+  }, []);
+
+  // Lock scroll & pin viewport to top while initial preloader is active
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("portfolio:loaded", { detail: { isLoaded } }));
     if (!isLoaded) {
@@ -37,6 +53,11 @@ export function HeroCanvas() {
     } else {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
+      // Ensure downstream pinned triggers recalculate cleanly after Hero unlocks
+      window.requestAnimationFrame(() => {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+      });
     }
     return () => {
       document.documentElement.style.overflow = "";
@@ -49,76 +70,40 @@ export function HeroCanvas() {
     window.dispatchEvent(new CustomEvent("portfolio:music-state", { detail: { isPlaying } }));
   }, [isPlaying]);
 
-  // 1. High-Speed Preload of all 360 frames
+  // 1. Controlled-Concurrency Preload of Hero Frames (Zero ERR_INSUFFICIENT_RESOURCES, 50% lighter on mobile RAM)
   useEffect(() => {
-    let count = 0;
-    const images: HTMLImageElement[] = new Array(TOTAL_FRAMES);
+    const controller = new AbortController();
+    const stride = getOptimalFrameStride();
+    syncCanvasDpr(canvasRef.current);
 
-    for (let i = 1; i <= TOTAL_FRAMES; i++) {
-      const num = String(i).padStart(4, "0");
-      const img = new Image();
-      img.src = `/frames/frame_${num}.webp?v=2`;
+    preloadFramesPool({
+      totalFrames: TOTAL_FRAMES,
+      concurrency: stride > 1 ? 12 : 18,
+      frameStride: stride,
+      signal: controller.signal,
+      buildUrl: (i) => `/frames/frame_${String(i).padStart(4, "0")}.webp?v=2`,
+      onFirstFrameReady: (imgs) => {
+        frameImagesRef.current = imgs;
+        syncCanvasDpr(canvasRef.current);
+        drawCoverFrame(canvasRef.current, imgs, 1, 0.58);
+      },
+      onProgress: (loaded, total) => {
+        setProgress(Math.round((loaded / total) * 100));
+      },
+    }).then((imgs) => {
+      if (controller.signal.aborted) return;
+      frameImagesRef.current = imgs;
+      setIsLoaded(true);
+      // Signal Scene 2 & Block 4 to begin streaming their frame pools smoothly
+      window.dispatchEvent(new CustomEvent("portfolio:hero-frames-ready"));
+    });
 
-      img.onload = img.onerror = () => {
-        count++;
-        setProgress(Math.round((count / TOTAL_FRAMES) * 100));
-
-        if (count === 1) {
-          renderFrame(1);
-        }
-
-        if (count >= TOTAL_FRAMES) {
-          frameImagesRef.current = images;
-          setIsLoaded(true);
-        }
-      };
-
-      images[i - 1] = img;
-    }
+    return () => {
+      controller.abort();
+    };
   }, []);
 
-  // 2. High-DPI Canvas Rendering
-  const renderFrame = (frameNum: number) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) return;
-
-    const idx = Math.min(TOTAL_FRAMES, Math.max(1, frameNum)) - 1;
-    const img = frameImagesRef.current[idx];
-    if (!img || !img.complete) return;
-
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-
-    ctx.clearRect(0, 0, w, h);
-
-    const imgW = img.naturalWidth || img.width || 1920;
-    const imgH = img.naturalHeight || img.height || 1080;
-    const imgRatio = imgW / imgH;
-    const canvasRatio = w / h;
-
-    let renderW = w;
-    let renderH = h;
-    let offX = 0;
-    let offY = 0;
-
-    if (canvasRatio > imgRatio) {
-      renderW = w;
-      renderH = w / imgRatio;
-      offX = 0;
-      offY = (h - renderH) * 0.58;
-    } else {
-      renderH = h;
-      renderW = h * imgRatio;
-      offX = (w - renderW) / 2;
-      offY = 0;
-    }
-
-    ctx.drawImage(img, offX, offY, renderW, renderH);
-  };
-
-  // 3. Render Loop with LERP
+  // 2. Render Loop with LERP
   useEffect(() => {
     if (!isLoaded) return;
 
@@ -127,7 +112,10 @@ export function HeroCanvas() {
       const diff = targetFrameRef.current - currentDrawnFrameRef.current;
       if (Math.abs(diff) > 0.01) {
         currentDrawnFrameRef.current += diff * 0.18;
-        const rounded = Math.min(TOTAL_FRAMES, Math.max(1, Math.round(currentDrawnFrameRef.current)));
+        const rounded = Math.min(
+          TOTAL_FRAMES,
+          Math.max(1, Math.round(currentDrawnFrameRef.current)),
+        );
         if (rounded !== lastRenderedFrameRef.current) {
           renderFrame(rounded);
           lastRenderedFrameRef.current = rounded;
@@ -138,84 +126,174 @@ export function HeroCanvas() {
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [isLoaded]);
+  }, [isLoaded, renderFrame]);
 
-  // 4. GSAP ScrollTrigger with TRUE PINNING for entire 15-second video
+  // 3. GSAP ScrollTrigger with React-Safe Pin Wrapper (gsap.context) + Mobile URL-Bar Resize Guard
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || !containerRef.current || !pinHostRef.current) return;
 
     const lenis = new Lenis({
-      duration: 1.4,
+      duration: 1.35,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      // syncTouch prevents mobile browsers from firing touchcancel during vertical swipes,
+      // allowing touchend on the very first scroll swipe to unlock & play Naal Naal Ve!
+      syncTouch: true,
+      syncTouchLerp: 0.085,
+      allowNestedScroll: true,
       wheelMultiplier: 0.9,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.35,
+      virtualScroll: ({ event }) => {
+        // Always let 2-finger pinch-zoom pass through natively (especially in Mobile Desktop Mode)
+        if ("touches" in event && event.touches && event.touches.length > 1) {
+          return false;
+        }
+        return true;
+      },
     });
+    lenisRef.current = lenis;
 
     lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    const onGsapTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onGsapTick);
     gsap.ticker.lagSmoothing(0);
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    let lastW = window.innerWidth;
+    let lastH = window.innerHeight;
+    let resizeTimer: number | null = null;
 
-    const handleResize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      const ctx = canvas.getContext("2d", { alpha: false });
-      if (ctx) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
+    const syncStage = () => {
+      syncCanvasDpr(canvasRef.current);
       renderFrame(Math.round(currentDrawnFrameRef.current));
     };
 
-    handleResize();
+    const handleResize = () => {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      const widthChanged = Math.abs(nextW - lastW) >= 2;
+      const majorHeightChanged = Math.abs(nextH - lastH) >= 160;
+
+      // Ignore minor mobile URL-bar height shifts (<160px) while scrolling so canvases & pins never jump
+      if (!widthChanged && nextW < 768 && !majorHeightChanged) {
+        return;
+      }
+
+      lastW = nextW;
+      lastH = nextH;
+      syncStage();
+
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        lenis.resize();
+        ScrollTrigger.refresh();
+      }, 180);
+    };
+
+    const handleOrientationChange = () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        lastW = window.innerWidth;
+        lastH = window.innerHeight;
+        syncStage();
+        lenis.resize();
+        ScrollTrigger.refresh();
+      }, 220);
+    };
+
+    syncStage();
+    const roTarget = canvasRef.current?.parentElement;
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" && roTarget
+        ? new ResizeObserver(() => {
+            syncStage();
+          })
+        : null;
+    if (resizeObserver && roTarget) {
+      resizeObserver.observe(roTarget);
+    }
     window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleOrientationChange);
 
-    renderFrame(1);
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: containerRef.current,
+        start: () => getStageScrollTriggerStart(),
+        end: () => (window.innerWidth < 768 ? "+=2600" : "+=6000"),
+        pin: true,
+        pinSpacer: pinHostRef.current,
+        anticipatePin: 1,
+        scrub: window.innerWidth < 768 ? 0.55 : 1,
+        refreshPriority: 3,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          const p = self.progress;
+          setScrollProgress(p);
 
-    // True pinning for 6000px of scroll
-    const trigger = ScrollTrigger.create({
-      trigger: containerRef.current,
-      start: "top top",
-      end: "+=6000",
-      pin: true,
-      anticipatePin: 1,
-      scrub: 1,
-      onUpdate: (self) => {
-        const p = self.progress;
-        setScrollProgress(p);
+          if (p <= 0.94) {
+            targetFrameRef.current = 1 + (p / 0.94) * (TOTAL_FRAMES - 1);
+          } else {
+            targetFrameRef.current = TOTAL_FRAMES;
+          }
+        },
+      });
+    }, pinHostRef);
 
-        // Entire 15s video scrub (0% to 94% maps to all 360 frames)
-        if (p <= 0.94) {
-          targetFrameRef.current = 1 + (p / 0.94) * (TOTAL_FRAMES - 1);
-        } else {
-          targetFrameRef.current = TOTAL_FRAMES;
-        }
-      },
-    });
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
 
     return () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
       window.removeEventListener("resize", handleResize);
-      trigger.kill(true);
+      window.removeEventListener("orientationchange", handleOrientationChange);
+      gsap.ticker.remove(onGsapTick);
+      ctx.revert();
       lenis.destroy();
+      lenisRef.current = null;
     };
+  }, [isLoaded, renderFrame]);
+
+  // Pre-buffer audio once Hero frames finish loading so mobile first-scroll plays instantaneously at 1:07
+  useEffect(() => {
+    if (!isLoaded) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.readyState === 0) {
+      audio.load();
+    } else if (!audioInitializedRef.current && audio.readyState >= 1) {
+      try {
+        audio.currentTime = SONG_START_SEC;
+        if (Math.abs(audio.currentTime - SONG_START_SEC) < 2) {
+          audioInitializedRef.current = true;
+        }
+      } catch {
+        // Will seek on loadedmetadata
+      }
+    }
   }, [isLoaded]);
 
-  // 5. Dynamic Portfolio-Length Song Engine:
-  // - Starts immediately on the visitor's VERY FIRST scroll/interaction from 1:07 of full Naal Naal Ve
-  // - Plays continuously across Blocks 1–4 for however long the visitor stays on the site
-  // - Smoothly fades out & STOPS the moment Block 5 (Finale Video with Labrador Barking) enters
+  // 4. Dynamic Portfolio-Length Song Engine (Reliable First-Scroll Auto-Start Across Mobile, Tablet & Desktop)
   useEffect(() => {
     const clearFade = () => {
       if (fadeIntervalRef.current !== null) {
         window.clearInterval(fadeIntervalRef.current);
         fadeIntervalRef.current = null;
+      }
+    };
+
+    const ensureSeekedToStart = (audio: HTMLAudioElement) => {
+      if (audioInitializedRef.current) return;
+      if (audio.readyState >= 1) {
+        try {
+          audio.currentTime = SONG_START_SEC;
+          if (Math.abs(audio.currentTime - SONG_START_SEC) < 2) {
+            audioInitializedRef.current = true;
+          }
+        } catch {
+          // Will seek as soon as loadedmetadata fires
+        }
       }
     };
 
@@ -241,38 +319,52 @@ export function HeroCanvas() {
       }, 30);
     };
 
-    const startSongFromStartPoint = (targetVol = 0.85) => {
+    let lastScrollAttemptAt = 0;
+
+    const startSongFromStartPoint = (targetVol = 0.85, isScrollOnly = false) => {
       const audio = audioRef.current;
       if (!audio || userPausedRef.current) return;
-      if (!audio.paused) return;
+      if (!audio.paused || playAttemptInFlightRef.current) return;
 
-      if (!audioInitializedRef.current) {
-        audioInitializedRef.current = true;
-        try {
-          audio.currentTime = SONG_START_SEC;
-        } catch {
-          // Will seek on loadedmetadata
-        }
+      const now = performance.now();
+      if (isScrollOnly && now - lastScrollAttemptAt < 350) {
+        return;
+      }
+      if (isScrollOnly) {
+        lastScrollAttemptAt = now;
       }
 
-      audio.volume = 0.05;
+      ensureSeekedToStart(audio);
+      playAttemptInFlightRef.current = true;
+      audio.volume = 0.08;
+
       audio
         .play()
         .then(() => {
+          playAttemptInFlightRef.current = false;
+          ensureSeekedToStart(audio);
           setIsPlaying(true);
-          fadeVolume(targetVol, 700, false);
+          fadeVolume(targetVol, 650, false);
         })
         .catch(() => {
-          // Autoplay blocked until direct gesture; next wheel/click will start it
+          playAttemptInFlightRef.current = false;
         });
     };
 
-    const onFirstScrollOrGesture = () => {
+    const onActivationGesture = (e: Event) => {
       if (userPausedRef.current) return;
-      startSongFromStartPoint(inFinaleRef.current ? 0.45 : 0.85);
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-music-control='true']")) return;
+      startSongFromStartPoint(inFinaleRef.current ? 0.45 : 0.85, false);
     };
 
-    // Keep music playing in Block 5 alongside the Labrador barking (gently ducked to 0.45 so both shine)
+    const onScrollOrWheel = (e: Event) => {
+      if (userPausedRef.current) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-music-control='true']")) return;
+      startSongFromStartPoint(inFinaleRef.current ? 0.45 : 0.85, true);
+    };
+
     const onEnterFinale = () => {
       inFinaleRef.current = true;
       if (userPausedRef.current) return;
@@ -307,21 +399,16 @@ export function HeroCanvas() {
       const audio = audioRef.current;
       if (!audio) return;
       clearFade();
+      playAttemptInFlightRef.current = false;
 
       if (audio.paused) {
         userPausedRef.current = false;
-        if (!audioInitializedRef.current) {
-          audioInitializedRef.current = true;
-          try {
-            audio.currentTime = SONG_START_SEC;
-          } catch {
-            // ignore
-          }
-        }
+        ensureSeekedToStart(audio);
         audio.volume = inFinaleRef.current ? 0.45 : 0.85;
         audio
           .play()
           .then(() => {
+            ensureSeekedToStart(audio);
             setIsPlaying(true);
           })
           .catch(() => {});
@@ -332,9 +419,14 @@ export function HeroCanvas() {
       }
     };
 
-    window.addEventListener("wheel", onFirstScrollOrGesture, { passive: true });
-    window.addEventListener("scroll", onFirstScrollOrGesture, { passive: true });
-    window.addEventListener("touchstart", onFirstScrollOrGesture, { passive: true });
+    // Capture phase ensures activation gestures still unlock the song even if an inner widget calls stopPropagation()
+    window.addEventListener("touchend", onActivationGesture, { passive: true, capture: true });
+    window.addEventListener("pointerup", onActivationGesture, { passive: true, capture: true });
+    window.addEventListener("click", onActivationGesture, { passive: true, capture: true });
+    window.addEventListener("mousedown", onActivationGesture, { passive: true, capture: true });
+    window.addEventListener("keydown", onActivationGesture, { passive: true, capture: true });
+    window.addEventListener("wheel", onScrollOrWheel, { passive: true, capture: true });
+    window.addEventListener("scroll", onScrollOrWheel, { passive: true });
     window.addEventListener("portfolio:enter-finale", onEnterFinale);
     window.addEventListener("portfolio:finale-video-ended", onFinaleVideoEnded);
     window.addEventListener("portfolio:leave-finale", onLeaveFinale);
@@ -342,9 +434,13 @@ export function HeroCanvas() {
 
     return () => {
       clearFade();
-      window.removeEventListener("wheel", onFirstScrollOrGesture);
-      window.removeEventListener("scroll", onFirstScrollOrGesture);
-      window.removeEventListener("touchstart", onFirstScrollOrGesture);
+      window.removeEventListener("touchend", onActivationGesture, { capture: true });
+      window.removeEventListener("pointerup", onActivationGesture, { capture: true });
+      window.removeEventListener("click", onActivationGesture, { capture: true });
+      window.removeEventListener("mousedown", onActivationGesture, { capture: true });
+      window.removeEventListener("keydown", onActivationGesture, { capture: true });
+      window.removeEventListener("wheel", onScrollOrWheel, { capture: true });
+      window.removeEventListener("scroll", onScrollOrWheel);
       window.removeEventListener("portfolio:enter-finale", onEnterFinale);
       window.removeEventListener("portfolio:finale-video-ended", onFinaleVideoEnded);
       window.removeEventListener("portfolio:leave-finale", onLeaveFinale);
@@ -352,84 +448,140 @@ export function HeroCanvas() {
     };
   }, []);
 
-  // Audio Toggle Button
   const togglePlay = () => {
     window.dispatchEvent(new CustomEvent("portfolio:toggle-music"));
   };
 
-  return (
-    <div ref={containerRef} className="relative h-screen w-full overflow-hidden bg-[#1F4072]">
-      {/* Extended full-length Naal Naal Ve track (starts at 1:07, plays for entire visit, stops at Block 5 finale) */}
-      <audio
-        ref={audioRef}
-        preload="auto"
-        onLoadedMetadata={(e) => {
-          if (!audioInitializedRef.current) {
-            try {
-              e.currentTarget.currentTime = SONG_START_SEC;
-            } catch {
-              // ignore
-            }
-          }
-        }}
-        onEnded={(e) => {
-          // If visitor stays longer than the full 6m46s track, loop cleanly back to 1:07
-          if (!userPausedRef.current) {
-            e.currentTarget.currentTime = SONG_START_SEC;
-            e.currentTarget.play().catch(() => {});
-          }
-        }}
-      >
-        <source src="/audio/naal_naal_ve.mp3" type="audio/mpeg" />
-      </audio>
+  const scrollToSection = (target: "about" | "contact", e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    if (target === "about") {
+      const aboutEl = document.getElementById("about");
+      if (!aboutEl) return;
+      // Scroll slightly into Scene 2 so "About Me" copy is already crisp at ~18% portalProgress
+      const offset = window.innerWidth < 768 ? 380 : 640;
+      const scene2Pin = ScrollTrigger.getById("scene2-about");
+      let targetScrollTop: number;
+      if (scene2Pin && typeof scene2Pin.start === "number") {
+        targetScrollTop = scene2Pin.start + offset;
+      } else {
+        const rectTop = aboutEl.getBoundingClientRect().top + window.scrollY;
+        const centerAdjust = isPortraitDesktopMode()
+          ? Math.max(0, (window.innerHeight - window.innerWidth * 0.625) / 2)
+          : 0;
+        targetScrollTop = Math.max(0, rectTop - centerAdjust + offset);
+      }
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetScrollTop, { duration: 1.5 });
+      } else {
+        window.scrollTo({ top: targetScrollTop, behavior: "smooth" });
+      }
+    } else {
+      // Block 5 Finale sits at the very end of the scroll timeline (100% of Block 4's pin)
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(maxScroll, { duration: 1.8 });
+      } else {
+        window.scrollTo({ top: maxScroll, behavior: "smooth" });
+      }
+    }
+  };
 
-      {/* Preloader — Full-screen top-layer lock until loaded (No frame-count text) */}
+  return (
+    <div ref={pinHostRef} className="relative w-full">
+      <div
+        ref={containerRef}
+        className="portfolio-stage-screen relative w-full overflow-hidden bg-[#1F4072]"
+      >
+        <div className="portfolio-laptop-frame bg-[#1F4072]">
+          <audio
+            ref={audioRef}
+            preload="auto"
+            onLoadedMetadata={(e) => {
+              if (!audioInitializedRef.current) {
+                try {
+                  e.currentTarget.currentTime = SONG_START_SEC;
+                  if (Math.abs(e.currentTarget.currentTime - SONG_START_SEC) < 2) {
+                    audioInitializedRef.current = true;
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }}
+            onCanPlay={(e) => {
+              if (!audioInitializedRef.current) {
+                try {
+                  e.currentTarget.currentTime = SONG_START_SEC;
+                  if (Math.abs(e.currentTarget.currentTime - SONG_START_SEC) < 2) {
+                    audioInitializedRef.current = true;
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }}
+            onEnded={(e) => {
+              if (!userPausedRef.current) {
+                e.currentTarget.currentTime = SONG_START_SEC;
+                e.currentTarget.play().catch(() => {});
+              }
+            }}
+          >
+            <source src="/audio/naal_naal_ve.mp3" type="audio/mpeg" />
+          </audio>
+
+      {/* Preloader — Full-screen top-layer lock until loaded */}
       {!isLoaded && (
-        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#1F4072] text-[#FFF3B4]">
-          <div className="text-xl font-bold uppercase tracking-widest sm:text-2xl">
+        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#1F4072] px-4 text-[#FFF3B4]">
+          <div className="text-center text-xl font-bold uppercase tracking-widest sm:text-2xl 2xl:text-4xl">
             Dishant Zungare
           </div>
-          <div className="mt-1.5 text-xs uppercase tracking-[0.25em] opacity-80">
+          <div className="mt-1.5 text-center text-xs uppercase tracking-[0.25em] opacity-80 2xl:text-sm">
             AI Builder · Portfolio
           </div>
-          <div className="mt-5 h-1 w-64 overflow-hidden rounded-full bg-[#FFF3B4]/20">
+          <div className="mt-5 h-1 w-64 max-w-[78vw] overflow-hidden rounded-full bg-[#FFF3B4]/20 2xl:w-80">
             <div
               className="h-full bg-[#FFF3B4] shadow-[0_0_12px_#FFF3B4] transition-all duration-150 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="mt-2 text-sm font-mono opacity-80">{progress}%</div>
+          <div className="mt-2 font-mono text-sm opacity-80">{progress}%</div>
         </div>
       )}
 
       {/* Full-screen Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full object-cover" />
 
-      {/* Persistent Navigation Header - NO STAR, NO BLURRY STRIPE, Mobile/Tablet/Desktop Responsive */}
-      <header className="pointer-events-auto absolute left-0 top-0 z-50 flex w-full flex-wrap items-center justify-between gap-y-2.5 px-4 pt-4 sm:px-6 sm:pt-5 md:px-10 md:pt-6">
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-extrabold uppercase tracking-tight text-[#FFF3B4] sm:text-base">
+      {/* Persistent Navigation Header — Concise on Mobile (paired with Top-Right Song Toggle), Full on Tablet/Desktop/4K */}
+      <header className="pointer-events-auto absolute left-0 top-0 z-50 flex w-full flex-col items-start gap-1.5 px-3.5 pt-3.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-y-2.5 md:px-10 md:pt-6 2xl:px-16 2xl:pt-9">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4 2xl:gap-6">
+          <div className="flex items-center gap-1.5 pr-[118px] md:gap-2 md:pr-0 2xl:gap-3">
+            <span className="text-[13px] font-extrabold uppercase tracking-tight text-[#FFF3B4] sm:text-base 2xl:text-xl">
               Dishant Zungare
             </span>
-            <span className="rounded-full bg-[#FFF3B4] px-2 py-0.5 text-[10px] font-semibold text-[#1F4072] sm:text-xs">
+            <span className="rounded-full bg-[#FFF3B4] px-2 py-0.5 text-[9.5px] font-semibold text-[#1F4072] sm:text-xs 2xl:px-3 2xl:py-1 2xl:text-sm">
               AI Builder
             </span>
           </div>
 
-          {/* Song Play Button */}
+          {/* Desktop / Tablet Header Song Play Button (Mobile uses the persistent Top-Right Flower + Song On/Pause pill) */}
           <button
+            type="button"
+            data-music-control="true"
             onClick={togglePlay}
-            className="flex items-center gap-1.5 rounded-full border border-[#FFF3B4] bg-[#1F4072]/80 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#FFF3B4] shadow-sm transition-all hover:bg-[#FFF3B4]/20 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs"
+            className="hidden cursor-pointer items-center gap-2 rounded-full border border-[#FFF3B4] bg-[#1F4072]/80 px-3.5 py-1.5 text-xs uppercase tracking-wider text-[#FFF3B4] shadow-sm transition-all hover:bg-[#FFF3B4]/20 md:flex 2xl:px-5 2xl:py-2 2xl:text-sm"
           >
             {isPlaying ? (
-              <div className="flex items-end gap-0.5 h-3">
-                <span className="w-0.5 h-2 bg-[#FFF3B4] animate-bounce" />
-                <span className="w-0.5 h-3 bg-[#FFF3B4] animate-pulse" />
-                <span className="w-0.5 h-1.5 bg-[#FFF3B4] animate-bounce" />
+              <div className="flex h-3 items-end gap-0.5">
+                <span className="h-2 w-0.5 animate-bounce bg-[#FFF3B4]" />
+                <span className="h-3 w-0.5 animate-pulse bg-[#FFF3B4]" />
+                <span className="h-1.5 w-0.5 animate-bounce bg-[#FFF3B4]" />
               </div>
             ) : (
-              <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+              <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
             )}
@@ -437,16 +589,21 @@ export function HeroCanvas() {
           </button>
         </div>
 
-        <ul className="flex list-none items-center gap-6 text-sm font-medium uppercase tracking-wider text-[#FFF3B4] sm:gap-10">
+        <ul className="flex list-none items-center gap-4 text-[11px] font-semibold uppercase tracking-wider text-[#FFF3B4] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] md:gap-10 md:text-sm md:font-medium md:drop-shadow-none 2xl:gap-14 2xl:text-lg">
           <li>
-            <a href="#about" className="transition-opacity hover:opacity-70">
+            <a
+              href="#about"
+              onClick={(e) => scrollToSection("about", e)}
+              className="inline-flex min-h-[36px] items-center py-1 transition-opacity hover:opacity-70 md:min-h-0"
+            >
               About
             </a>
           </li>
           <li>
             <a
               href="#contact"
-              className="transition-opacity hover:opacity-70"
+              onClick={(e) => scrollToSection("contact", e)}
+              className="inline-flex min-h-[36px] items-center py-1 transition-opacity hover:opacity-70 md:min-h-0"
             >
               Contact
             </a>
@@ -454,17 +611,20 @@ export function HeroCanvas() {
         </ul>
       </header>
 
-      {/* Glowing Scroll Indicator (Idle State at 0% Scroll) */}
+      {/* Glowing Scroll / Swipe Indicator (High-contrast pill on mobile so bright doorway floor never washes it out) */}
       <div
-        className={`pointer-events-none absolute bottom-8 left-1/2 z-30 -translate-x-1/2 flex flex-col items-center gap-2 transition-opacity duration-500 ${
+        className={`pointer-events-none absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2 transition-opacity duration-500 sm:bottom-8 ${
           scrollProgress < 0.02 ? "opacity-100" : "opacity-0"
         }`}
       >
-        <span className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-[#FFF3B4] drop-shadow-[0_0_12px_rgba(255,243,180,0.8)]">
-          Scroll to Enter
+        <span className="rounded-full bg-[#0A0C10]/55 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#FFF3B4] backdrop-blur-xs md:rounded-none md:bg-transparent md:p-0 md:text-sm md:drop-shadow-[0_0_12px_rgba(255,243,180,0.8)] md:backdrop-blur-none 2xl:text-base">
+          <span className="md:hidden">Swipe Up to Enter</span>
+          <span className="hidden md:inline">Scroll to Enter</span>
         </span>
-        <div className="h-7 w-4 rounded-full border-2 border-[#FFF3B4] p-0.5">
-          <div className="h-1.5 w-1 animate-bounce rounded-full bg-[#FFF3B4] mx-auto" />
+        <div className="hidden h-7 w-4 rounded-full border-2 border-[#FFF3B4] p-0.5 md:block 2xl:h-9 2xl:w-5">
+          <div className="mx-auto h-1.5 w-1 animate-bounce rounded-full bg-[#FFF3B4]" />
+        </div>
+      </div>
         </div>
       </div>
     </div>

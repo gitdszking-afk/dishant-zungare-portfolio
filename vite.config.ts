@@ -12,4 +12,20 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  nitro: {
+    preset: "cloudflare-module",
+    cloudflare: {
+      deployConfig: true,
+      nodeCompat: true,
+      wrangler: {
+        name: "portfolio-of-dishant-ai-builder",
+        observability: {
+          enabled: true,
+          traces: {
+            enabled: true,
+          },
+        },
+      },
+    },
+  },
 });

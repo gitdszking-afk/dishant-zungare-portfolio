@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <main style={{ overflowX: "clip", backgroundColor: "#0A0C10" }}>
+    <main className="portfolio-root-main" style={{ overflowX: "clip", backgroundColor: "#0A0C10" }}>
       <div>
         <HeroSection />
       </div>

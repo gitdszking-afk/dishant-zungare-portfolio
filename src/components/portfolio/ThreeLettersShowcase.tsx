@@ -320,7 +320,7 @@ function SunflowerCornerSVG() {
   return (
     <svg
       viewBox="0 0 160 160"
-      className="pointer-events-none absolute right-2 top-3 z-10 h-22 w-22 opacity-85 drop-shadow-[0_3px_8px_rgba(68,46,18,0.2)] sm:h-26 sm:w-26"
+      className="pointer-events-none absolute right-1.5 top-2 z-10 h-16 w-16 opacity-85 drop-shadow-[0_3px_8px_rgba(68,46,18,0.2)] md:right-2 md:top-3 md:h-26 md:w-26"
       aria-hidden="true"
     >
       <g transform="translate(86, 70)">
@@ -595,7 +595,7 @@ export function ThreeLettersShowcase() {
         setDetailOrbit({ yaw: -5, pitch: 0 });
       }}
       data-mode={isDetail ? "detail" : "gallery"}
-      className="threeui-letters-stage relative min-h-screen w-full overflow-hidden select-none"
+      className="threeui-letters-stage relative h-full w-full overflow-hidden select-none"
       style={
         {
           "--mx": `${pointer.x * 14}px`,
@@ -621,6 +621,7 @@ export function ThreeLettersShowcase() {
       <video
         className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-85"
         src="/lamp-bg.mp4"
+        preload="metadata"
         autoPlay
         loop
         muted
@@ -636,16 +637,16 @@ export function ThreeLettersShowcase() {
         }}
       />
 
-      {/* Top Subtle Section Header Bar */}
-      <div className="pointer-events-none relative z-30 flex w-full items-center justify-between px-6 pt-5 sm:px-10 sm:pt-7">
-        <div className="flex items-center gap-3.5">
+      {/* Top Subtle Section Header Bar — Leaves room on mobile top-right for the Song Play/Pause pill */}
+      <div className="pointer-events-none relative z-30 flex w-full items-center justify-between px-3.5 pt-3.5 md:px-10 md:pt-7">
+        <div className={`flex items-center gap-3.5 ${isDetail ? "max-md:hidden" : "max-md:max-w-[60vw]"}`}>
           <span
-            className="text-base font-bold uppercase tracking-[0.06em] text-[#f3e5ab] drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)] sm:text-[22px]"
+            className="text-[14px] leading-tight font-bold uppercase tracking-[0.06em] text-[#f3e5ab] drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)] md:text-[22px]"
             style={{ fontFamily: "'Avilock Bold', 'Signa', 'Kanit', sans-serif" }}
           >
             Dishant&apos;s Three Letters
           </span>
-          <span className="hidden rounded-full border border-[#ebd5b3]/30 bg-[#1e140c]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-[#ebd5b3] backdrop-blur-sm sm:inline-block">
+          <span className="hidden rounded-full border border-[#ebd5b3]/30 bg-[#1e140c]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-[#ebd5b3] backdrop-blur-sm md:inline-block">
             {isDetail ? "Scroll Wheel Anywhere to Read Letter" : "Click Any Folio to Open"}
           </span>
         </div>
@@ -657,9 +658,10 @@ export function ThreeLettersShowcase() {
               playPaperFlipSound();
               setSelectedLetter(null);
             }}
-            className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#f3e5ab]/40 bg-[#24180e]/85 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-[#f3e5ab] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-[#382516]"
+            className="pointer-events-auto flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#f3e5ab]/45 bg-[#24180e]/90 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#f3e5ab] shadow-lg backdrop-blur-md transition-all active:scale-95 hover:scale-105 hover:bg-[#382516] md:px-4 md:py-2 md:text-xs"
           >
-            <span>← Back to All 3 Letters</span>
+            <span className="md:hidden">← All Letters</span>
+            <span className="hidden md:inline">← Back to All 3 Letters</span>
           </button>
         )}
       </div>
@@ -667,12 +669,12 @@ export function ThreeLettersShowcase() {
       {/* Giant ThreeUI Background Hero Word ("Lovely Home" Script Font) */}
       <h2
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1/2 top-[2vh] z-2 m-0 whitespace-nowrap leading-[1.08] text-[#dfb980]/38 transition-all duration-700 ${
+        className={`threeui-hero-script pointer-events-none absolute left-1/2 top-[2%] z-2 m-0 whitespace-nowrap leading-[1.08] text-[#dfb980]/38 transition-all duration-700 max-md:top-[52px] ${
           isDetail ? "scale-90 opacity-0 blur-xl" : "opacity-100"
         }`}
         style={{
           fontFamily: "'Lovely Home', 'Cormorant Garamond', Georgia, cursive",
-          fontSize: "clamp(92px, 15vw, 230px)",
+          fontSize: "clamp(68px, 15vw, 230px)",
           fontWeight: 400,
           fontStyle: "normal",
           letterSpacing: "0.01em",
@@ -683,7 +685,7 @@ export function ThreeLettersShowcase() {
       </h2>
 
       {/* 3D Book / Letter Gallery Stage */}
-      <div className="threeui-gallery relative z-10 min-h-[92vh] w-full">
+      <div className="threeui-gallery relative z-10 h-[calc(100%-56px)] w-full">
         {LETTERS_META.map((letter, idx) => {
           const isSelected = selectedLetter === letter.id;
           const isHidden = isDetail && !isSelected;
@@ -759,28 +761,72 @@ export function ThreeLettersShowcase() {
           );
         })}
 
-        {/* Mobile / Small Tablet Quick-Open Tap Dock (So every folio is 1-tap accessible on small touchscreens) */}
+        {/* MOBILE ONLY (<= 767px): Simple, Concise, 100%-Readable 3-Letter Folio Stack (Zero clipped edges or overlaps!) */}
         {!isDetail && (
-          <div className="threeui-mobile-quickbar pointer-events-auto absolute bottom-5 left-1/2 z-30 w-[92vw] max-w-md -translate-x-1/2 items-center justify-between gap-2 rounded-full border border-[#f5e6c8]/25 bg-[#1d1209]/85 p-1.5 backdrop-blur-md">
+          <div className="pointer-events-auto absolute inset-x-3.5 top-[78px] z-30 flex h-[calc(100svh-140px)] flex-col justify-center gap-2.5 md:hidden">
             {LETTERS_META.map((item) => (
               <button
-                key={item.id}
+                key={`mobile-card-${item.id}`}
                 type="button"
                 onClick={() => openLetter(item.id)}
-                className="flex-1 rounded-full bg-[#dfb980]/15 px-2.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#f5e6c8] transition-all active:scale-95 hover:bg-[#dfb980] hover:text-[#1e140a]"
+                className="group relative flex w-full cursor-pointer items-stretch overflow-hidden rounded-xl border border-[#f5e6c8]/30 bg-[#21150c]/88 p-0 text-left shadow-[0_12px_28px_rgba(0,0,0,0.62)] transition-transform duration-200 active:scale-[0.98]"
               >
-                {item.number} ·{" "}
-                {item.id === "socials"
-                  ? "Socials"
-                  : item.id === "skills"
-                    ? "Skills"
-                    : "Collabs"}
+                {/* Real Linen Spine Strip matching each Folio Book */}
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 shrink-0 border-r border-black/30 bg-cover bg-center"
+                  style={{
+                    backgroundColor: item.coverColor,
+                    backgroundImage: `url('${item.coverImage}')`,
+                  }}
+                />
+
+                {/* Kraft Paper Inner Label Card */}
+                <span
+                  className="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden bg-cover bg-center px-3.5 py-3"
+                  style={{
+                    backgroundColor: "#d9b98b",
+                    backgroundImage: "url('/assets/block3/kraft-paper.jpg')",
+                  }}
+                >
+                  <span className="min-w-0 flex-1 border-l-2 border-[#1E1B18]/75 pl-2.5">
+                    <span className="block whitespace-nowrap font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#8C1D18]">
+                      {item.stamp}
+                    </span>
+                    <span
+                      className="mt-0.5 block truncate text-[16px] leading-snug font-bold uppercase tracking-tight text-[#1E1B18]"
+                      style={{
+                        fontFamily: "'Grandia', 'Avilock Bold', 'Cormorant Garamond', Georgia, serif",
+                      }}
+                    >
+                      {item.title}
+                    </span>
+                    <span
+                      className="mt-0.5 block truncate text-[12.5px] leading-tight text-[#2b1f14]"
+                      style={{ fontFamily: "'Bloryn', Georgia, serif" }}
+                    >
+                      {item.subtitle}
+                    </span>
+                  </span>
+
+                  <span className="flex shrink-0 flex-col items-center gap-1">
+                    <img
+                      src="/assets/block3/flower-ring.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="h-7 w-7 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.45)]"
+                    />
+                    <span className="whitespace-nowrap rounded-full border border-[#1E1B18]/75 bg-[#f5e9ce] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#1E1B18]">
+                      Open →
+                    </span>
+                  </span>
+                </span>
               </button>
             ))}
           </div>
         )}
 
-        {/* Close Button (Positioned above the open folio on the left so it never overlaps the parchment sheet) */}
+        {/* Close Button (Desktop/Tablet Only — Mobile uses the clean top-left "← All Letters" pill) */}
         {isDetail && (
           <button
             type="button"
@@ -789,7 +835,7 @@ export function ThreeLettersShowcase() {
               setSelectedLetter(null);
             }}
             aria-label="Close letter view"
-            className="absolute left-[21.5%] top-4 z-50 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-[#f5e6c8]/50 bg-[#23170d]/90 text-xl text-[#f5e6c8] shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-[#3a2616] max-md:left-6 max-md:translate-x-0"
+            className="absolute left-[21.5%] top-4 z-50 hidden h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-[#f5e6c8]/50 bg-[#23170d]/90 text-xl text-[#f5e6c8] shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-[#3a2616] md:grid"
           >
             ×
           </button>
@@ -823,9 +869,9 @@ export function ThreeLettersShowcase() {
             <SunflowerCornerSVG />
 
             {/* Top Ink Stamp Bar on Parchment */}
-            <div className="relative z-10 mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#3d2817]/25 pb-2.5 pr-22">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-block rounded border border-[#8C1D18]/50 bg-[#8C1D18]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[#8C1D18]">
+            <div className="relative z-10 mb-2 flex flex-wrap items-center justify-between gap-1.5 border-b-2 border-[#3d2817]/25 pb-2 pr-12 md:mb-3 md:gap-2 md:pb-2.5 md:pr-22">
+              <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
+                <span className="inline-block rounded border border-[#8C1D18]/50 bg-[#8C1D18]/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#8C1D18] md:px-2.5 md:text-[10.5px] md:tracking-widest">
                   {selectedLetter === "socials" && "[ 0 TO AI AGENCY — CHANDRAPUR ]"}
                   {selectedLetter === "skills" && "[ LIVE IN PRODUCTION · 13 DAILY SKILLS ]"}
                   {selectedLetter === "collabs" &&
@@ -1279,8 +1325,8 @@ export function ThreeLettersShowcase() {
               )}
             </div>
 
-            {/* Bottom Parchment Scroll Helper Bar (One-Click Scroll Up / Down + Wheel Hint) */}
-            <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2 border-t border-[#3d2817]/20 pt-2">
+            {/* Bottom Parchment Scroll Helper Bar (Desktop/Tablet Wheel Hint — Hidden on mobile touchscreens to keep layout concise) */}
+            <div className="relative z-10 mt-2.5 hidden items-center justify-between gap-2 border-t border-[#3d2817]/20 pt-2 md:flex">
               <span className="rounded-full border border-[#3d2817]/20 bg-[#fdf8ee]/95 px-3 py-1 font-mono text-[10.5px] font-bold text-[#3d2817] shadow-2xs">
                 {canScrollMore
                   ? "↓ Scroll wheel anywhere or click arrows"
@@ -1308,13 +1354,13 @@ export function ThreeLettersShowcase() {
           </div>
 
           {/* Bottom Dock Action Rail (Switch Between the 3 Letters Anytime) */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#f5e6c8]/20 bg-[#21150c]/90 p-2 backdrop-blur-md">
+          <div className="mt-2 flex items-center justify-between gap-1.5 rounded-full border border-[#f5e6c8]/25 bg-[#21150c]/92 p-1.5 backdrop-blur-md md:mt-2.5 md:gap-2 md:p-2">
             {LETTERS_META.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => openLetter(item.id)}
-                className={`flex-1 rounded-full px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
+                className={`min-h-[38px] flex-1 rounded-full px-2 py-1.5 text-[10.5px] font-bold uppercase tracking-wider transition-all md:px-3 md:py-2 md:text-xs ${
                   selectedLetter === item.id
                     ? "bg-[#dfb980] text-[#1e140a] shadow"
                     : "text-[#ebd5b3] hover:bg-[#ebd5b3]/15"
@@ -1324,8 +1370,8 @@ export function ThreeLettersShowcase() {
                 {item.id === "socials"
                   ? "Socials"
                   : item.id === "skills"
-                    ? "13 Skills"
-                    : "Collaborations"}
+                    ? "Skills"
+                    : "Collabs"}
               </button>
             ))}
           </div>
@@ -1924,12 +1970,7 @@ export function ThreeLettersShowcase() {
           }
         }
 
-        /* Mobile & Tablet Quick-Open Pill Bar (Visible below 820px when in gallery mode) */
-        .threeui-mobile-quickbar {
-          display: none;
-        }
-
-        @media (max-width: 1024px) and (min-width: 769px) {
+        @media (max-width: 1024px) and (min-width: 768px) {
           .threeui-book-card[data-book="codex"] {
             --x: calc(50% - min(25vw, 30vh, 250px));
             --y: 25%;
@@ -1955,45 +1996,123 @@ export function ThreeLettersShowcase() {
           }
         }
 
-        @media (max-width: 768px) {
-          .threeui-mobile-quickbar {
-            display: flex;
-          }
-          .threeui-book-card[data-book="codex"] {
-            --x: calc(50% - min(27vw, 140px));
-            --y: 26%;
-            --w: min(44vw, 35vh, 260px);
-            --r: -9deg;
-          }
-          .threeui-book-card[data-book="claude"] {
-            --x: 50%;
-            --y: 21%;
-            --w: min(48vw, 38vh, 285px);
-            --r: 0.5deg;
-          }
-          .threeui-book-card[data-book="cursor"] {
-            --x: calc(50% + min(27vw, 140px));
-            --y: 27%;
-            --w: min(44vw, 35vh, 260px);
-            --r: 9deg;
-          }
-          .threeui-book-card.selected {
-            display: none;
+        @media (max-width: 767px) {
+          /* Hide desktop 3D overlapping books on phones; phones use the crisp 3-Folio Mobile Card Stack */
+          .threeui-book-card {
+            display: none !important;
           }
           .threeui-detail-panel {
             position: absolute;
-            top: 10px;
+            top: 8px;
             left: 50%;
             right: auto;
             transform: translateX(-50%);
-            width: min(94vw, 560px);
+            width: min(93vw, 540px);
             z-index: 35;
           }
           .threeui-parchment-sheet {
-            padding: 18px 16px 14px 22px;
+            padding: 14px 12px 12px 18px;
+          }
+          .threeui-parchment-sheet::before {
+            left: 12px;
           }
           .threeui-parchment-scroll {
-            max-height: 62vh;
+            max-height: calc(100svh - 238px);
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-right: 4px;
+          }
+          .threeui-parchment-scroll p,
+          .threeui-parchment-scroll blockquote {
+            font-size: 15px !important;
+            line-height: 1.54 !important;
+          }
+          .threeui-parchment-scroll h3 {
+            font-size: 21px !important;
+            line-height: 1.2 !important;
+          }
+          .threeui-parchment-scroll h4 {
+            font-size: 16.5px !important;
+            line-height: 1.28 !important;
+          }
+        }
+
+        /* Portrait Desktop Mode (Mobile / Tablet with "Desktop site" enabled): size books & parchment relative to stage width (vw) rather than tall portrait vh */
+        @media (min-width: 900px) and (max-aspect-ratio: 10/11) {
+          .threeui-book-card[data-book="codex"] {
+            --x: calc(50% - min(22.5vw, 310px));
+            --y: 19%;
+            --w: min(26.5vw, 405px);
+          }
+          .threeui-book-card[data-book="claude"] {
+            --x: 50%;
+            --y: 13.5%;
+            --w: min(28.5vw, 435px);
+          }
+          .threeui-book-card[data-book="cursor"] {
+            --x: calc(50% + min(22.5vw, 310px));
+            --y: 20%;
+            --w: min(26.5vw, 405px);
+          }
+          .threeui-book-card.selected {
+            left: 20%;
+            top: 48%;
+            width: min(26vw, 370px);
+          }
+          .threeui-detail-panel {
+            top: 1.5%;
+            right: 6.5%;
+            width: min(52%, 710px);
+          }
+          .threeui-parchment-sheet {
+            padding: 16px 20px 12px 26px;
+          }
+          .threeui-parchment-scroll {
+            max-height: clamp(195px, 29.5vw, 460px);
+          }
+        }
+
+        /* 2K / 4K Monitors & Cinema / Conference Projectors */
+        @media (min-width: 1800px) {
+          .threeui-book-card[data-book="codex"] {
+            --x: calc(50% - min(21.5vw, 31vh, 540px));
+            --w: min(27.5vw, 43vh, 720px);
+          }
+          .threeui-book-card[data-book="claude"] {
+            --x: 50%;
+            --w: min(29.5vw, 46vh, 780px);
+          }
+          .threeui-book-card[data-book="cursor"] {
+            --x: calc(50% + min(21.5vw, 31vh, 540px));
+            --w: min(27.5vw, 43vh, 720px);
+          }
+          .threeui-book-card.selected {
+            width: min(27vw, 640px);
+          }
+          .threeui-detail-panel {
+            width: min(55%, 1140px);
+          }
+          .threeui-parchment-scroll {
+            max-height: clamp(420px, 65vh, 940px);
+          }
+        }
+
+        /* Landscape Mobile & Short-Height Screens */
+        @media (max-height: 600px) {
+          .threeui-book-card[data-book="codex"],
+          .threeui-book-card[data-book="cursor"] {
+            --y: 16%;
+            --w: min(26vw, 46vh, 260px);
+          }
+          .threeui-book-card[data-book="claude"] {
+            --y: 12%;
+            --w: min(28vw, 49vh, 280px);
+          }
+          .threeui-detail-panel {
+            top: 8px;
+          }
+          .threeui-parchment-scroll {
+            max-height: 54vh;
           }
         }
       `}</style>

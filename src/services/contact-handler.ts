@@ -100,15 +100,43 @@ function checkRateLimit(clientIp: string): boolean {
   return true;
 }
 
-function getEnvVar(key: string, runtimeEnv?: unknown): string {
+async function readLocalDotEnvVar(key: string): Promise<string> {
+  try {
+    if (typeof process === "undefined" || !process.versions?.node) return "";
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const envText = await fs.readFile(path.resolve(process.cwd(), ".env"), "utf8");
+    for (const rawLine of envText.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#")) continue;
+      const eqIdx = line.indexOf("=");
+      if (eqIdx <= 0) continue;
+      const name = line.slice(0, eqIdx).trim();
+      if (name !== key) continue;
+      const rawVal = line.slice(eqIdx + 1).trim();
+      return rawVal.replace(/^['"]|['"]$/g, "").trim();
+    }
+  } catch {
+    // Non-fatal in edge/serverless deployments without a local .env file
+  }
+  return "";
+}
+
+async function getEnvVar(key: string, runtimeEnv?: unknown): Promise<string> {
   if (runtimeEnv && typeof runtimeEnv === "object" && key in runtimeEnv) {
     const val = (runtimeEnv as Record<string, unknown>)[key];
     if (typeof val === "string" && val.trim()) return val.trim();
   }
-  if (typeof process !== "undefined" && process.env && typeof process.env[key] === "string") {
-    return process.env[key]?.trim() ?? "";
+  const cfGlobalEnv = (globalThis as { __env__?: Record<string, unknown> }).__env__;
+  if (cfGlobalEnv && typeof cfGlobalEnv[key] === "string") {
+    const val = (cfGlobalEnv[key] as string).trim();
+    if (val) return val;
   }
-  return "";
+  if (typeof process !== "undefined" && process.env && typeof process.env[key] === "string") {
+    const val = process.env[key]?.trim();
+    if (val) return val;
+  }
+  return await readLocalDotEnvVar(key);
 }
 
 /**
@@ -177,7 +205,7 @@ export async function handlePortfolioContactRequest(
   const taggedSubject = `[Sent from Portfolio] [${category}] ${subject} — ${name}`;
   const receivedAtIso = new Date().toISOString();
   const receiverEmail =
-    getEnvVar("CONTACT_RECEIVER_EMAIL", runtimeEnv) || "dishantzungare.work@gmail.com";
+    (await getEnvVar("CONTACT_RECEIVER_EMAIL", runtimeEnv)) || "dszlyrics97531@gmail.com";
 
   const htmlEmailBody = `
     <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; max-width: 640px; line-height: 1.6;">
@@ -195,10 +223,10 @@ export async function handlePortfolioContactRequest(
     </div>
   `.trim();
 
-  const appsScriptUrl = getEnvVar("GOOGLE_APPS_SCRIPT_WEBHOOK_URL", runtimeEnv);
-  const resendApiKey = getEnvVar("RESEND_API_KEY", runtimeEnv);
-  const web3FormsKey = getEnvVar("WEB3FORMS_ACCESS_KEY", runtimeEnv);
-  const formSubmitToken = getEnvVar("FORMSUBMIT_TOKEN", runtimeEnv) || receiverEmail;
+  const appsScriptUrl = await getEnvVar("GOOGLE_APPS_SCRIPT_WEBHOOK_URL", runtimeEnv);
+  const resendApiKey = await getEnvVar("RESEND_API_KEY", runtimeEnv);
+  const web3FormsKey = await getEnvVar("WEB3FORMS_ACCESS_KEY", runtimeEnv);
+  const formSubmitToken = (await getEnvVar("FORMSUBMIT_TOKEN", runtimeEnv)) || receiverEmail;
 
   try {
     // Priority 1: Google Apps Script Cloud Webhook (if configured)
@@ -206,9 +234,11 @@ export async function handlePortfolioContactRequest(
       const res = await fetch(appsScriptUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        redirect: "follow",
         body: JSON.stringify({
           inquiryId,
           receivedAtIso,
+          receiverEmail,
           category,
           name,
           email,
@@ -218,6 +248,13 @@ export async function handlePortfolioContactRequest(
         }),
       });
       if (!res.ok) throw new Error(`Apps Script webhook returned ${res.status}`);
+      const scriptData = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+      } | null;
+      if (scriptData && scriptData.ok === false) {
+        throw new Error(scriptData.error || "Apps Script returned an error.");
+      }
       return Response.json({
         ok: true,
         inquiryId,

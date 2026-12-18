@@ -48,13 +48,18 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const resolvedEnv =
+        env ??
+        (request as { runtime?: { cloudflare?: { env?: unknown } } })?.runtime?.cloudflare?.env ??
+        (globalThis as { __env__?: unknown }).__env__;
+
       const url = new URL(request.url);
       if (url.pathname === "/api/contact") {
-        return await handlePortfolioContactRequest(request, env);
+        return await handlePortfolioContactRequest(request, resolvedEnv);
       }
 
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await handler.fetch(request, resolvedEnv, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

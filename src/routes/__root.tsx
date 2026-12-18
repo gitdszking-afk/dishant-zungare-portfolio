@@ -42,29 +42,29 @@ function ErrorComponentView({ error, reset }: { error: unknown; reset: () => voi
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#0A0C10] px-4 text-[#FFFDF9]">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+        <h1 className="text-xl font-semibold tracking-tight text-[#FFF3B4]">
+          Refreshing scene...
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mt-2 text-sm text-[#FFFDF9]/75">
+          Something interrupted playback. Click below to reload cleanly.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#FFF3B4] bg-[#1F4072] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#FFF3B4] transition-colors hover:bg-[#1F4072]/80"
           >
-            Try again
+            Reload Scene
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-full border border-[#FFFDF9]/30 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#FFFDF9] transition-colors hover:border-[#FFF3B4]"
           >
-            Go home
+            Back to Top
           </a>
         </div>
       </div>
@@ -79,14 +79,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Dishant Zungare — AI Builder" },
+      {
+        name: "description",
+        content:
+          "Dishant Zungare builds AI automation systems, agentic workflows, and cinematic AI films — solo, in public.",
+      },
+      { name: "author", content: "Dishant Zungare" },
+      { property: "og:title", content: "Dishant Zungare — AI Builder" },
+      {
+        property: "og:description",
+        content:
+          "AI automation, agentic workflows, cold email systems and content pipelines built to run in production.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:site", content: "@DishantZungare" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -99,7 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png?v=2", type: "image/png" },
+      { rel: "shortcut icon", href: "/favicon.ico?v=2", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
     ],
   }),
   shellComponent: RootShell,
@@ -113,6 +123,12 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        {/* Detect "Desktop site" / "Desktop mode" on mobile phones & tablets before first paint without mutating SSR <html> attributes */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var ua=navigator.userAgent||"";var isMobileUA=/Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua);var isTouchOnly=navigator.maxTouchPoints>0&&window.matchMedia&&window.matchMedia("(pointer: coarse)").matches&&!window.matchMedia("(pointer: fine)").matches;var isPortrait=window.innerHeight>window.innerWidth;if((!isMobileUA&&isTouchOnly)||(isMobileUA&&isTouchOnly&&isPortrait&&window.innerWidth>=768)){window.__DM_TOUCH=true;var m=document.querySelector('meta[name="viewport"]');if(m){m.setAttribute("content","width=1440");}}}catch(e){}})();`,
+          }}
+        />
       </head>
       <body>
         {children}
@@ -124,6 +140,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    const win = window as Window & { __DM_TOUCH?: boolean };
+    if (win.__DM_TOUCH) {
+      document.documentElement.setAttribute("data-desktop-mode-touch", "true");
+      requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

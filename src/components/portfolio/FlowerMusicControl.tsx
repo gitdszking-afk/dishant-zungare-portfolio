@@ -169,72 +169,79 @@ export function FlowerMusicControl() {
     rafRef.current = window.requestAnimationFrame(render);
   }, []);
 
-  const triggerPetalRain = useCallback(() => {
-    const now = performance.now();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const spawned: FallingPetal[] = [];
+  const triggerPetalRain = useCallback(
+    (originRect?: DOMRect | null) => {
+      const now = performance.now();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const spawned: FallingPetal[] = [];
 
-    // 1. Full-page Cinematic Petal Rain drifting down from above across the current scene
-    const rainCount = vw < 640 ? 28 : 46;
-    for (let i = 0; i < rainCount; i++) {
-      spawned.push({
-        x: Math.random() * (vw + 120) - 60,
-        y: -30 - Math.random() * (vh * 0.55),
-        vx: (Math.random() - 0.42) * 0.9,
-        vy: 1.4 + Math.random() * 1.9,
-        size: 16 + Math.random() * 24,
-        rotation: Math.random() * Math.PI * 2,
-        rotationSpeed: (Math.random() - 0.5) * 0.045,
-        flipPhase: Math.random() * Math.PI * 2,
-        flipSpeed: 0.025 + Math.random() * 0.04,
-        swayPhase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.0018 + Math.random() * 0.0022,
-        swayAmp: 0.55 + Math.random() * 1.15,
-        opacity: 0.78 + Math.random() * 0.22,
-        spriteIdx: Math.random() > 0.48 ? 0 : 1,
-        bornAt: now + Math.random() * 450,
-        lifeMs: 4600 + Math.random() * 2200,
-      });
-    }
-
-    // 2. Delicate radial burst of petals swirling directly out from the clicked flower button
-    const rect = buttonRef.current?.getBoundingClientRect();
-    if (rect) {
-      const originX = rect.left + rect.width / 2;
-      const originY = rect.top + rect.height / 2;
-      for (let j = 0; j < 10; j++) {
-        const angle = -Math.PI * (0.15 + Math.random() * 0.85);
-        const speed = 2.2 + Math.random() * 3.2;
+      // 1. Full-page Cinematic Petal Rain drifting down from above across the current scene
+      const rainCount = vw < 640 ? 24 : 46;
+      for (let i = 0; i < rainCount; i++) {
         spawned.push({
-          x: originX,
-          y: originY,
-          vx: Math.cos(angle) * speed - 0.8,
-          vy: Math.sin(angle) * speed - 1.2,
-          size: 14 + Math.random() * 15,
+          x: Math.random() * (vw + 120) - 60,
+          y: -30 - Math.random() * (vh * 0.55),
+          vx: (Math.random() - 0.42) * 0.9,
+          vy: 1.4 + Math.random() * 1.9,
+          size: 16 + Math.random() * 24,
           rotation: Math.random() * Math.PI * 2,
-          rotationSpeed: (Math.random() - 0.5) * 0.08,
+          rotationSpeed: (Math.random() - 0.5) * 0.045,
           flipPhase: Math.random() * Math.PI * 2,
-          flipSpeed: 0.05 + Math.random() * 0.05,
+          flipSpeed: 0.025 + Math.random() * 0.04,
           swayPhase: Math.random() * Math.PI * 2,
-          swaySpeed: 0.0025,
-          swayAmp: 0.6,
-          opacity: 0.92,
-          spriteIdx: j % 2 === 0 ? 0 : 1,
-          bornAt: now,
-          lifeMs: 2800 + Math.random() * 1200,
+          swaySpeed: 0.0018 + Math.random() * 0.0022,
+          swayAmp: 0.55 + Math.random() * 1.15,
+          opacity: 0.78 + Math.random() * 0.22,
+          spriteIdx: Math.random() > 0.48 ? 0 : 1,
+          bornAt: now + Math.random() * 450,
+          lifeMs: 4600 + Math.random() * 2200,
         });
       }
-    }
 
-    // Cap maximum active particles so rapid clicks remain silky 60fps
-    petalsRef.current = [...petalsRef.current, ...spawned].slice(-140);
-    startPetalAnimationLoop();
-  }, [startPetalAnimationLoop]);
+      // 2. Delicate radial burst of petals swirling directly out from the clicked flower control
+      const rect = originRect ?? buttonRef.current?.getBoundingClientRect() ?? null;
+      if (rect && rect.width > 0) {
+        const originX = rect.left + rect.width / 2;
+        const originY = rect.top + rect.height / 2;
+        const downwardBurst = originY < vh * 0.3;
+        for (let j = 0; j < 10; j++) {
+          const angle = downwardBurst
+            ? Math.PI * (0.15 + Math.random() * 0.75)
+            : -Math.PI * (0.15 + Math.random() * 0.85);
+          const speed = 2.0 + Math.random() * 3.0;
+          spawned.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed - 0.5,
+            vy: Math.sin(angle) * speed + (downwardBurst ? 0.6 : -1.0),
+            size: 14 + Math.random() * 15,
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() - 0.5) * 0.08,
+            flipPhase: Math.random() * Math.PI * 2,
+            flipSpeed: 0.05 + Math.random() * 0.05,
+            swayPhase: Math.random() * Math.PI * 2,
+            swaySpeed: 0.0025,
+            swayAmp: 0.6,
+            opacity: 0.92,
+            spriteIdx: j % 2 === 0 ? 0 : 1,
+            bornAt: now,
+            lifeMs: 2800 + Math.random() * 1200,
+          });
+        }
+      }
 
-  const handleFlowerClick = () => {
+      // Cap maximum active particles so rapid clicks remain silky 60fps
+      petalsRef.current = [...petalsRef.current, ...spawned].slice(-140);
+      startPetalAnimationLoop();
+    },
+    [startPetalAnimationLoop],
+  );
+
+  const handleFlowerClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
     window.dispatchEvent(new CustomEvent("portfolio:toggle-music"));
-    triggerPetalRain();
+    triggerPetalRain(rect);
     setClickPulse(true);
     if (pulseTimerRef.current !== null) {
       window.clearTimeout(pulseTimerRef.current);
@@ -252,17 +259,58 @@ export function FlowerMusicControl() {
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[85] h-screen w-screen"
+        className="pointer-events-none fixed inset-0 z-[85] h-full w-full"
       />
 
-      {/* Persistent Bottom-Right Rotating Flower Music Button (Placed cleanly over the former Gemini watermark corner on every scene) */}
+      {/* 1. MOBILE ONLY (<= 767px): Concise Top-Right Rotating Flower + Clear Play/Pause Song Pill (Zero overlap across all 5 blocks!) */}
+      <button
+        type="button"
+        data-music-control="true"
+        onClick={handleFlowerClick}
+        aria-label={isPlaying ? "Pause song" : "Play song"}
+        className={`fixed right-3 top-2.5 z-[90] flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#F3E5AB]/45 bg-[#101522]/82 py-1 pl-1.5 pr-3 text-[#FFF3B4] shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-md transition-transform duration-200 active:scale-95 md:hidden ${
+          clickPulse ? "scale-105" : ""
+        }`}
+      >
+        <span className="relative flex h-7 w-7 shrink-0 items-center justify-center">
+          <img
+            src="/assets/flower-music-btn.png"
+            alt=""
+            draggable={false}
+            className={`h-full w-full select-none object-contain ${
+              isPlaying ? "flower-spin-playing opacity-100" : "flower-spin-paused opacity-85"
+            }`}
+          />
+        </span>
+
+        {isPlaying ? (
+          <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#FFF3B4]">
+            <span aria-hidden="true" className="flex h-2.5 items-end gap-0.5">
+              <span className="h-2 w-0.5 animate-bounce bg-[#FFF3B4]" />
+              <span className="h-2.5 w-0.5 animate-pulse bg-[#FFF3B4]" />
+              <span className="h-1.5 w-0.5 animate-bounce bg-[#FFF3B4]" />
+            </span>
+            <span>Pause</span>
+          </span>
+        ) : (
+          <span className="flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-[#FFF3B4]">
+            <svg aria-hidden="true" className="h-2.5 w-2.5 fill-current" viewBox="0 0 24 24">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span>Song</span>
+          </span>
+        )}
+      </button>
+
+      {/* 2. TABLET / DESKTOP / 4K (>= 768px): Persistent Bottom-Right Rotating Flower Music Button */}
       <button
         ref={buttonRef}
         type="button"
+        data-music-control="true"
         onClick={handleFlowerClick}
         aria-label={isPlaying ? "Pause background music" : "Play background music"}
         title={isPlaying ? "Music On · Click to Pause & Rain Petals" : "Music Off · Click to Play & Rain Petals"}
-        className={`flower-music-btn group fixed z-[90] flex cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none transition-transform duration-300 ${
+        className={`flower-music-btn group fixed z-[90] hidden cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none transition-transform duration-300 md:flex ${
           clickPulse ? "scale-125" : "hover:scale-110 active:scale-95"
         }`}
       >
@@ -290,10 +338,10 @@ export function FlowerMusicControl() {
 
       <style>{`
         .flower-music-btn {
-          right: clamp(18px, 2.6vw, 34px);
-          bottom: clamp(16px, 2.6vh, 30px);
-          width: clamp(46px, 4.1vw, 56px);
-          height: clamp(46px, 4.1vw, 56px);
+          right: clamp(18px, 2.6vw, 48px);
+          bottom: clamp(16px, 2.6vh, 44px);
+          width: clamp(46px, 3.6vw, 80px);
+          height: clamp(46px, 3.6vw, 80px);
         }
 
         @keyframes flowerContinuousRotate {
@@ -316,12 +364,20 @@ export function FlowerMusicControl() {
           filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.72)) saturate(0.82);
         }
 
-        @media (max-width: 767px) {
+        /* Anchor flower inside bottom-right of centered 16:10 laptop frame when in Portrait Desktop Mode on mobile/tablet */
+        @media (min-width: 900px) and (max-aspect-ratio: 10/11) {
           .flower-music-btn {
-            right: 14px;
-            bottom: 74px;
-            width: 44px;
-            height: 44px;
+            bottom: max(18px, calc(50vh - 31.25vw + 18px));
+            bottom: max(18px, calc(50svh - 31.25vw + 18px));
+            right: clamp(18px, 2.4vw, 44px);
+          }
+        }
+
+        @media (max-aspect-ratio: 10/11) {
+          html[data-desktop-mode-touch="true"] .flower-music-btn {
+            bottom: max(18px, calc(50vh - 31.25vw + 18px));
+            bottom: max(18px, calc(50svh - 31.25vw + 18px));
+            right: clamp(18px, 2.4vw, 44px);
           }
         }
       `}</style>
