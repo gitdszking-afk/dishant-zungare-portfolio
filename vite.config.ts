@@ -18,7 +18,7 @@ export default defineConfig({
       deployConfig: true,
       nodeCompat: true,
       wrangler: {
-        name: "portfolio-of-dishant-ai-builder",
+        name: "dishant-ai-builder",
         observability: {
           enabled: true,
           traces: {
