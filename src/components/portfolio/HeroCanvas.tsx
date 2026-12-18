@@ -28,6 +28,7 @@ export function HeroCanvas() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [needsAudioTap, setNeedsAudioTap] = useState(false);
 
   const frameImagesRef = useRef<HTMLImageElement[]>([]);
   const targetFrameRef = useRef(1);
@@ -344,10 +345,21 @@ export function HeroCanvas() {
           playAttemptInFlightRef.current = false;
           ensureSeekedToStart(audio);
           setIsPlaying(true);
+          setNeedsAudioTap(false);
+          window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: false } }));
           fadeVolume(targetVol, 650, false);
         })
-        .catch(() => {
+        .catch((err: unknown) => {
           playAttemptInFlightRef.current = false;
+          setIsPlaying(false);
+          const errName =
+            err && typeof err === "object" && "name" in err
+              ? String((err as { name?: unknown }).name ?? "")
+              : "";
+          if (errName === "NotAllowedError" && !userPausedRef.current) {
+            setNeedsAudioTap(true);
+            window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: true } }));
+          }
         });
     };
 
@@ -410,16 +422,22 @@ export function HeroCanvas() {
           .then(() => {
             ensureSeekedToStart(audio);
             setIsPlaying(true);
+            setNeedsAudioTap(false);
+            window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: false } }));
           })
           .catch(() => {});
       } else {
         userPausedRef.current = true;
         audio.pause();
         setIsPlaying(false);
+        setNeedsAudioTap(false);
+        window.dispatchEvent(new CustomEvent("portfolio:audio-needs-tap", { detail: { needsTap: false } }));
       }
     };
 
     // Capture phase ensures activation gestures still unlock the song even if an inner widget calls stopPropagation()
+    window.addEventListener("pointerdown", onActivationGesture, { passive: true, capture: true });
+    window.addEventListener("touchstart", onActivationGesture, { passive: true, capture: true });
     window.addEventListener("touchend", onActivationGesture, { passive: true, capture: true });
     window.addEventListener("pointerup", onActivationGesture, { passive: true, capture: true });
     window.addEventListener("click", onActivationGesture, { passive: true, capture: true });
@@ -434,6 +452,8 @@ export function HeroCanvas() {
 
     return () => {
       clearFade();
+      window.removeEventListener("pointerdown", onActivationGesture, { capture: true });
+      window.removeEventListener("touchstart", onActivationGesture, { capture: true });
       window.removeEventListener("touchend", onActivationGesture, { capture: true });
       window.removeEventListener("pointerup", onActivationGesture, { capture: true });
       window.removeEventListener("click", onActivationGesture, { capture: true });
@@ -523,6 +543,30 @@ export function HeroCanvas() {
                 }
               }
             }}
+            onLoadedData={(e) => {
+              if (!audioInitializedRef.current) {
+                try {
+                  e.currentTarget.currentTime = SONG_START_SEC;
+                  if (Math.abs(e.currentTarget.currentTime - SONG_START_SEC) < 2) {
+                    audioInitializedRef.current = true;
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }}
+            onPlaying={(e) => {
+              if (!audioInitializedRef.current || e.currentTarget.currentTime < SONG_START_SEC - 2) {
+                try {
+                  e.currentTarget.currentTime = SONG_START_SEC;
+                  if (Math.abs(e.currentTarget.currentTime - SONG_START_SEC) < 2) {
+                    audioInitializedRef.current = true;
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }}
             onEnded={(e) => {
               if (!userPausedRef.current) {
                 e.currentTarget.currentTime = SONG_START_SEC;
@@ -530,7 +574,7 @@ export function HeroCanvas() {
               }
             }}
           >
-            <source src="/audio/naal_naal_ve.mp3" type="audio/mpeg" />
+            <source src="/media/naal_naal_ve.mp3" type="audio/mpeg" />
           </audio>
 
       {/* Preloader — Full-screen top-layer lock until loaded */}
@@ -572,7 +616,11 @@ export function HeroCanvas() {
             type="button"
             data-music-control="true"
             onClick={togglePlay}
-            className="hidden cursor-pointer items-center gap-2 rounded-full border border-[#FFF3B4] bg-[#1F4072]/80 px-3.5 py-1.5 text-xs uppercase tracking-wider text-[#FFF3B4] shadow-sm transition-all hover:bg-[#FFF3B4]/20 md:flex 2xl:px-5 2xl:py-2 2xl:text-sm"
+            className={`hidden cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs uppercase tracking-wider text-[#FFF3B4] shadow-sm transition-all md:flex 2xl:px-5 2xl:py-2 2xl:text-sm ${
+              needsAudioTap && !isPlaying
+                ? "animate-pulse border-[#FFF3B4] bg-[#FFF3B4]/22"
+                : "border-[#FFF3B4] bg-[#1F4072]/80 hover:bg-[#FFF3B4]/20"
+            }`}
           >
             {isPlaying ? (
               <div className="flex h-3 items-end gap-0.5">
@@ -585,7 +633,13 @@ export function HeroCanvas() {
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
             )}
-            <span>{isPlaying ? "Naal Naal Ve · Playing" : "Play Song · Naal Naal Ve"}</span>
+            <span>
+              {isPlaying
+                ? "Naal Naal Ve · Playing"
+                : needsAudioTap
+                  ? "Click Anywhere · Play Song"
+                  : "Play Song · Naal Naal Ve"}
+            </span>
           </button>
         </div>
 

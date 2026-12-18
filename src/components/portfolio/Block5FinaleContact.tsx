@@ -342,7 +342,7 @@ export function Block5FinaleContact({ isActive = false }: { isActive?: boolean }
       {/* Full-Bleed Native 1080p Finale Video (Dishant + Labrador Dolly-Back WITH Permanent Default Barking Audio) — Never broken into frames */}
       <video
         ref={videoRef}
-        src="/assets/block5-finale-clean.mp4?v=2"
+        src="/media/block5-finale-clean.mp4?v=2"
         playsInline
         preload="metadata"
         loop={false}

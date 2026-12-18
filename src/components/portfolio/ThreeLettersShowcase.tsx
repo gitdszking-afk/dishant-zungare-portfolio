@@ -620,7 +620,7 @@ export function ThreeLettersShowcase() {
       {/* Ambient Moody Tungsten Lamp / Lantern Video Background */}
       <video
         className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-85"
-        src="/lamp-bg.mp4"
+        src="/media/lamp-bg.mp4"
         preload="metadata"
         autoPlay
         loop

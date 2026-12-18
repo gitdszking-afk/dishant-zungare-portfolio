@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handlePortfolioContactRequest } from "./services/contact-handler";
+import { handlePortfolioMediaRequest } from "./services/media-range";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -56,6 +57,9 @@ export default {
       const url = new URL(request.url);
       if (url.pathname === "/api/contact") {
         return await handlePortfolioContactRequest(request, resolvedEnv);
+      }
+      if (url.pathname.startsWith("/media/")) {
+        return await handlePortfolioMediaRequest(request, resolvedEnv);
       }
 
       const handler = await getServerEntry();

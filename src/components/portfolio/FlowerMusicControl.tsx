@@ -23,6 +23,7 @@ export function FlowerMusicControl() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPortfolioLoaded, setIsPortfolioLoaded] = useState(false);
   const [clickPulse, setClickPulse] = useState(false);
+  const [needsTap, setNeedsTap] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +46,14 @@ export function FlowerMusicControl() {
       const detail = (e as CustomEvent<{ isPlaying?: boolean }>).detail;
       if (typeof detail?.isPlaying === "boolean") {
         setIsPlaying(detail.isPlaying);
+        if (detail.isPlaying) setNeedsTap(false);
+      }
+    };
+
+    const onNeedsTap = (e: Event) => {
+      const detail = (e as CustomEvent<{ needsTap?: boolean }>).detail;
+      if (typeof detail?.needsTap === "boolean") {
+        setNeedsTap(detail.needsTap);
       }
     };
 
@@ -56,6 +65,7 @@ export function FlowerMusicControl() {
     };
 
     window.addEventListener("portfolio:music-state", onMusicState);
+    window.addEventListener("portfolio:audio-needs-tap", onNeedsTap);
     window.addEventListener("portfolio:loaded", onLoaded);
 
     // Fallback reveal in case component mounted after initial load event
@@ -65,6 +75,7 @@ export function FlowerMusicControl() {
 
     return () => {
       window.removeEventListener("portfolio:music-state", onMusicState);
+      window.removeEventListener("portfolio:audio-needs-tap", onNeedsTap);
       window.removeEventListener("portfolio:loaded", onLoaded);
       window.clearTimeout(fallbackTimer);
       if (pulseTimerRef.current !== null) {
@@ -314,6 +325,14 @@ export function FlowerMusicControl() {
           clickPulse ? "scale-125" : "hover:scale-110 active:scale-95"
         }`}
       >
+        {needsTap && !isPlaying && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[calc(100%+10px)] whitespace-nowrap rounded-full border border-[#F3E5AB]/70 bg-[#101522]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFF3B4] shadow-[0_6px_20px_rgba(0,0,0,0.65)] backdrop-blur-md animate-pulse"
+          >
+            Tap for Song · Naal Naal Ve
+          </span>
+        )}
         <img
           src="/assets/flower-music-btn.png"
           alt=""
