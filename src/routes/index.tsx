@@ -30,6 +30,9 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <main className="portfolio-root-main" style={{ overflowX: "clip", backgroundColor: "#0A0C10" }}>
+      <h1 className="sr-only">
+        Dishant Zungare — AI Builder Portfolio (Automation Systems, Agentic Workflows &amp; Creative Builds)
+      </h1>
       <div>
         <HeroSection />
       </div>

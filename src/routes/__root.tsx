@@ -85,6 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Dishant Zungare builds AI automation systems, agentic workflows, and cinematic AI films — solo, in public.",
       },
+      { name: "robots", content: "index, follow" },
       { name: "author", content: "Dishant Zungare" },
       { property: "og:title", content: "Dishant Zungare — AI Builder" },
       {
@@ -93,10 +94,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "AI automation, agentic workflows, cold email systems and content pipelines built to run in production.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://portfolio.dishantaibuilder.workers.dev/" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@DishantZungare" },
     ],
     links: [
+      { rel: "canonical", href: "https://portfolio.dishantaibuilder.workers.dev/" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -118,11 +121,42 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const PERSON_SCHEMA_JSON = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      name: "Dishant Zungare",
+      alternateName: ["Dishant AI Builder", "Dishant"],
+      jobTitle: "AI Builder",
+      description:
+        "AI automation systems, agentic workflows, cold email infrastructure, and cinematic AI storytelling built in production.",
+      url: "https://portfolio.dishantaibuilder.workers.dev/",
+      sameAs: [
+        "https://www.instagram.com/dishantzungare.ai",
+        "https://youtube.com/@dishantzungareai",
+        "https://www.linkedin.com/in/dishantzungare",
+        "https://x.com/DishantZungare",
+        "https://github.com/gitdszking-afk",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      name: "Dishant Zungare — AI Builder",
+      url: "https://portfolio.dishantaibuilder.workers.dev/",
+    },
+  ],
+});
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: PERSON_SCHEMA_JSON }}
+        />
         {/* Detect "Desktop site" / "Desktop mode" on mobile phones & tablets before first paint without mutating SSR <html> attributes */}
         <script
           dangerouslySetInnerHTML={{
