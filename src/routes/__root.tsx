@@ -11,6 +11,13 @@ import { lazy, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import {
+  PORTFOLIO_CANONICAL_URL,
+  PORTFOLIO_OG_IMAGE_URL,
+  PORTFOLIO_SITE_DESCRIPTION,
+  PORTFOLIO_SITE_TITLE,
+  buildPortfolioJsonLd,
+} from "../data/portfolio-seo";
 
 function NotFoundComponent() {
   return (
@@ -79,27 +86,55 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Dishant Zungare — AI Builder" },
+      { title: PORTFOLIO_SITE_TITLE },
+      { name: "description", content: PORTFOLIO_SITE_DESCRIPTION },
       {
-        name: "description",
+        name: "keywords",
         content:
-          "Dishant Zungare builds AI automation systems, agentic workflows, and cinematic AI films — solo, in public.",
+          "Dishant Zungare, Dishant Zungare portfolio, Dishant AI Builder, AI automation engineer, agentic workflows, n8n, Vapi voice agents, Google Veo 3 filmmaker, Chandrapur India",
       },
-      { name: "robots", content: "index, follow" },
+      {
+        name: "robots",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      },
+      {
+        name: "googlebot",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      },
       { name: "author", content: "Dishant Zungare" },
-      { property: "og:title", content: "Dishant Zungare — AI Builder" },
-      {
-        property: "og:description",
-        content:
-          "AI automation, agentic workflows, cold email systems and content pipelines built to run in production.",
-      },
+      { name: "theme-color", content: "#0A0C10" },
+      { property: "og:site_name", content: "Dishant Zungare — AI Builder" },
+      { property: "og:locale", content: "en_IN" },
+      { property: "og:title", content: PORTFOLIO_SITE_TITLE },
+      { property: "og:description", content: PORTFOLIO_SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://portfolio.dishantaibuilder.workers.dev/" },
+      { property: "og:url", content: PORTFOLIO_CANONICAL_URL },
+      { property: "og:image", content: PORTFOLIO_OG_IMAGE_URL },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content: "Dishant Zungare — AI Builder Official Portfolio preview",
+      },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@DishantZungare" },
+      { name: "twitter:creator", content: "@DishantZungare" },
+      { name: "twitter:title", content: PORTFOLIO_SITE_TITLE },
+      { name: "twitter:description", content: PORTFOLIO_SITE_DESCRIPTION },
+      { name: "twitter:image", content: PORTFOLIO_OG_IMAGE_URL },
+      {
+        name: "twitter:image:alt",
+        content: "Dishant Zungare — AI Builder Official Portfolio preview",
+      },
     ],
     links: [
-      { rel: "canonical", href: "https://portfolio.dishantaibuilder.workers.dev/" },
+      { rel: "canonical", href: PORTFOLIO_CANONICAL_URL },
+      {
+        rel: "alternate",
+        type: "text/plain",
+        href: "/llms.txt",
+        title: "LLMs Portfolio Summary",
+      },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -121,32 +156,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-const PERSON_SCHEMA_JSON = JSON.stringify({
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Person",
-      name: "Dishant Zungare",
-      alternateName: ["Dishant AI Builder", "Dishant"],
-      jobTitle: "AI Builder",
-      description:
-        "AI automation systems, agentic workflows, cold email infrastructure, and cinematic AI storytelling built in production.",
-      url: "https://portfolio.dishantaibuilder.workers.dev/",
-      sameAs: [
-        "https://www.instagram.com/dishantzungare.ai",
-        "https://youtube.com/@dishantzungareai",
-        "https://www.linkedin.com/in/dishantzungare",
-        "https://x.com/DishantZungare",
-        "https://github.com/gitdszking-afk",
-      ],
-    },
-    {
-      "@type": "WebSite",
-      name: "Dishant Zungare — AI Builder",
-      url: "https://portfolio.dishantaibuilder.workers.dev/",
-    },
-  ],
-});
+const PERSON_SCHEMA_JSON = buildPortfolioJsonLd();
 
 function RootShell({ children }: { children: ReactNode }) {
   return (

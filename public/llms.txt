@@ -1,0 +1,47 @@
+# Dishant Zungare — AI Builder Portfolio
+
+> Official interactive portfolio of Dishant Zungare (Dishant AI Builder), a 19-year-old solo AI automation engineer, vibe coder, and AI filmmaker from Ballarpur, Chandrapur, Maharashtra, India.
+
+Canonical URL: https://portfolio.dishantaibuilder.workers.dev/
+Sitemap: https://portfolio.dishantaibuilder.workers.dev/sitemap.xml
+
+## About Dishant Zungare
+
+Dishant Zungare builds AI automations, agentic workflows, conversational voice systems, interactive websites, and backend pipelines that run in production—documented end-to-end in public with no team, no funding, and no fake hype.
+
+## Official Links & Social Entities
+
+- Portfolio: https://portfolio.dishantaibuilder.workers.dev/
+- LinkedIn: https://www.linkedin.com/in/dishantzungare
+- YouTube (@dishantzungareai): https://youtube.com/@dishantzungareai
+- Instagram (@dishantzungare.ai): https://www.instagram.com/dishantzungare.ai
+- X / Twitter (@DishantZungare): https://x.com/DishantZungare
+- GitHub (gitdszking-afk): https://github.com/gitdszking-afk
+
+## Core Skills & Daily Stack (13 Disciplines)
+
+1. AI Agent Developer — Autonomous multi-step agents and n8n automation pipelines running in production.
+2. Conversational Voice Agents — Low-latency AI phone and voice receptionists using Vapi and Retell AI.
+3. AI-Assisted Backend Development — Python automation scripts, webhook listeners, and API integrations.
+4. Vibe Coder — Rapid full-stack interactive prototypes inside Cursor, Trae IDE, and Google Antigravity.
+5. Prompt Engineering — Structured system prompts and character continuity locks across Gemini, Claude, and ChatGPT.
+6. AI Filmmaker — Frame-accurate cinematic AI sequences directed with Google Flow (Veo 3).
+7. Motion Graphics Specialist — Programmatic motion and kinetic typography using GSAP, Remotion, and HyperFrames.
+8. Video Editing — Cutting, pacing, color-grading, and sound design for high-retention reels.
+9. Web Design — Scroll-driven narrative 3D canvas and ThreeUI interactive sites.
+10. Landing Page Designer — Conversion-focused pages for SaaS products, creators, and local businesses.
+11. User Interface (UI) Design — Responsive editorial interfaces and clean component hierarchies.
+12. Graphic Design — Visual direction, brand graphics, and character reference sheets.
+13. Build-in-Public Content Creation — Documenting real builds, bugs, and fixes from 0 to AI agency.
+
+## Brand Collaborations & Services
+
+- End-to-End Business AI Automation Ecosystems (intake, content pipelines, backend routing, delivery)
+- Cinematic AI Film & Motion Production (Google Veo 3, Flow, HyperFrames, GSAP)
+- Custom AI Agents & Conversational Voice Systems (Vapi, Retell AI, n8n, Python)
+- Build-in-Public Product Breakdowns for AI Tools, Dev Platforms, and SaaS Apps
+- Interactive Websites & High-Converting Landing Pages End-to-End
+
+## Contact & Inquiries
+
+Use the interactive contact form in the final section of https://portfolio.dishantaibuilder.workers.dev/ (replies typically within 24–48 hours).
