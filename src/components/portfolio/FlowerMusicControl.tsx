@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isPortraitDesktopMode } from "@/lib/frame-preloader";
 
 interface FallingPetal {
   x: number;
@@ -17,6 +18,59 @@ interface FallingPetal {
   spriteIdx: 0 | 1;
   bornAt: number;
   lifeMs: number;
+}
+
+function syncPortraitFlowerToVisibleFrame(buttonEl: HTMLButtonElement | null): void {
+  if (!buttonEl) return;
+
+  if (!isPortraitDesktopMode()) {
+    if (buttonEl.style.top || buttonEl.style.bottom || buttonEl.style.right) {
+      buttonEl.style.top = "";
+      buttonEl.style.bottom = "";
+      buttonEl.style.right = "";
+    }
+    return;
+  }
+
+  const frames = document.querySelectorAll<HTMLElement>(".portfolio-laptop-frame");
+  if (frames.length === 0) return;
+
+  const vpH = window.visualViewport?.height || window.innerHeight;
+  const vpW = document.documentElement.clientWidth || window.innerWidth;
+  const vpCenterY = vpH / 2;
+
+  let bestFrame: HTMLElement | null = null;
+  let bestScore = -Infinity;
+  for (const frame of frames) {
+    const r = frame.getBoundingClientRect();
+    const overlap = Math.max(0, Math.min(r.bottom, vpH) - Math.max(r.top, 0));
+    if (overlap <= 0) continue;
+    const distToCenter = Math.abs((r.top + r.bottom) / 2 - vpCenterY);
+    const score = overlap - distToCenter * 0.25;
+    if (score > bestScore) {
+      bestScore = score;
+      bestFrame = frame;
+    }
+  }
+
+  if (!bestFrame) return;
+
+  const rect = bestFrame.getBoundingClientRect();
+  const btnH = buttonEl.offsetHeight || 44;
+  const insetY = Math.round(Math.max(12, Math.min(34, rect.height * 0.026)));
+  const insetX = Math.round(Math.max(14, Math.min(44, rect.width * 0.024)));
+
+  // Anchor directly inside the active 16:10 frame bottom-right regardless of Chrome toolbar height
+  const minTop = Math.max(12, rect.top + 12);
+  const maxTop = Math.max(minTop, Math.min(vpH - btnH - 12, rect.bottom - btnH - insetY));
+  const clampedTop = Math.round(Math.min(maxTop, Math.max(minTop, rect.bottom - btnH - insetY)));
+  const targetRight = Math.max(12, Math.round(vpW - rect.right + insetX));
+
+  const nextTop = `${clampedTop}px`;
+  const nextRight = `${targetRight}px`;
+  if (buttonEl.style.top !== nextTop) buttonEl.style.top = nextTop;
+  if (buttonEl.style.bottom !== "auto") buttonEl.style.bottom = "auto";
+  if (buttonEl.style.right !== nextRight) buttonEl.style.right = nextRight;
 }
 
 export function FlowerMusicControl() {
@@ -48,6 +102,8 @@ export function FlowerMusicControl() {
       }
     };
 
+    const onScrollSync = () => syncPortraitFlowerToVisibleFrame(buttonRef.current);
+
     const onLoaded = (e: Event) => {
       const detail = (e as CustomEvent<{ isLoaded?: boolean }>).detail;
       if (typeof detail?.isLoaded === "boolean") {
@@ -57,6 +113,21 @@ export function FlowerMusicControl() {
 
     window.addEventListener("portfolio:music-state", onMusicState);
     window.addEventListener("portfolio:loaded", onLoaded);
+    window.addEventListener("scroll", onScrollSync, { passive: true });
+    window.addEventListener("resize", onScrollSync, { passive: true });
+    window.addEventListener("orientationchange", onScrollSync);
+    window.visualViewport?.addEventListener("resize", onScrollSync);
+    window.visualViewport?.addEventListener("scroll", onScrollSync);
+
+    const frameObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            onScrollSync();
+          })
+        : null;
+    document.querySelectorAll<HTMLElement>(".portfolio-laptop-frame").forEach((el) => {
+      frameObserver?.observe(el);
+    });
 
     // Fallback reveal in case component mounted after initial load event
     const fallbackTimer = window.setTimeout(() => {
@@ -66,6 +137,12 @@ export function FlowerMusicControl() {
     return () => {
       window.removeEventListener("portfolio:music-state", onMusicState);
       window.removeEventListener("portfolio:loaded", onLoaded);
+      window.removeEventListener("scroll", onScrollSync);
+      window.removeEventListener("resize", onScrollSync);
+      window.removeEventListener("orientationchange", onScrollSync);
+      window.visualViewport?.removeEventListener("resize", onScrollSync);
+      window.visualViewport?.removeEventListener("scroll", onScrollSync);
+      frameObserver?.disconnect();
       window.clearTimeout(fallbackTimer);
       if (pulseTimerRef.current !== null) {
         window.clearTimeout(pulseTimerRef.current);
@@ -75,6 +152,23 @@ export function FlowerMusicControl() {
       }
     };
   }, []);
+
+  // Ensure button aligns immediately the moment the button mounts (after isPortfolioLoaded becomes true)
+  useEffect(() => {
+    if (!isPortfolioLoaded) return;
+    syncPortraitFlowerToVisibleFrame(buttonRef.current);
+    const rafId = window.requestAnimationFrame(() =>
+      syncPortraitFlowerToVisibleFrame(buttonRef.current),
+    );
+    const settleTimer = window.setTimeout(
+      () => syncPortraitFlowerToVisibleFrame(buttonRef.current),
+      300,
+    );
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+    };
+  }, [isPortfolioLoaded]);
 
   const startPetalAnimationLoop = useCallback(() => {
     if (rafRef.current !== null) return;
@@ -368,16 +462,22 @@ export function FlowerMusicControl() {
         @media (min-width: 900px) and (max-aspect-ratio: 10/11) {
           .flower-music-btn {
             bottom: max(18px, calc(50vh - 31.25vw + 18px));
-            bottom: max(18px, calc(50svh - 31.25vw + 18px));
-            right: clamp(18px, 2.4vw, 44px);
+            bottom: max(18px, calc(50dvh - 31.25vw + 18px));
+            right: clamp(16px, 2.4vw, 44px);
+            width: clamp(44px, 3.8vw, 68px);
+            height: clamp(44px, 3.8vw, 68px);
+            padding: 3px;
           }
         }
 
         @media (max-aspect-ratio: 10/11) {
           html[data-desktop-mode-touch="true"] .flower-music-btn {
             bottom: max(18px, calc(50vh - 31.25vw + 18px));
-            bottom: max(18px, calc(50svh - 31.25vw + 18px));
-            right: clamp(18px, 2.4vw, 44px);
+            bottom: max(18px, calc(50dvh - 31.25vw + 18px));
+            right: clamp(16px, 2.4vw, 44px);
+            width: clamp(44px, 3.8vw, 68px);
+            height: clamp(44px, 3.8vw, 68px);
+            padding: 3px;
           }
         }
       `}</style>
